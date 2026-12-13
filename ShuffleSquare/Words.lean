@@ -1,6 +1,5 @@
 module
 
-public import Checker
 public import Mathlib.Data.List.Infix
 public import Mathlib.Data.List.OfFn
 public import Mathlib.Data.Fintype.Pi
@@ -15,6 +14,9 @@ The list of queues below is used to prove avoidance, not to define it.
 -/
 
 namespace ShuffleSquare
+
+abbrev Letter := Fin 5
+abbrev Word := List Letter
 
 /-- `Shuffle x y w` assigns each position in `w` to one of the two words,
 preserving the order in each. The constructors append the last position. -/

@@ -2,6 +2,7 @@ module
 
 public import ShuffleSquare.Soundness
 public import ShuffleSquare.Certificate
+public import ShuffleSquare.Packed.Sound
 
 @[expose] public section
 
@@ -10,8 +11,9 @@ public import ShuffleSquare.Certificate
 namespace ShuffleSquare
 
 /-- Existence of an integer table meeting all hypotheses of the counting argument. -/
-theorem valid_table : ∃ T : Table Data.State, T.Valid :=
-  checked.imp fun _ ok => Table.check_sound ok
+theorem valid_table : ∃ T : Table Packed.State, T.Valid := by
+  obtain ⟨w, h⟩ := Packed.exists_checked
+  exact ⟨Packed.table w, Packed.valid h⟩
 
 /-- Every length admits at least `(707/200)^n` shuffle-square-free words on five letters. -/
 theorem count_lower_bound (n : ℕ) : (707 / 200 : ℚ) ^ n ≤ (count n : ℚ) := by

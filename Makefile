@@ -31,8 +31,8 @@ example: $(BUILD)/proof.bin
 test: $(BUILD)/proof.bin
 	$(PYTHON) code/test_prefix.py -v
 
-certificate: $(BUILD)/certificate.txt
-$(BUILD)/certificate.txt: code/pack.py $(BUILD)/short.table $(BUILD)/proof.bin
+certificate: $(BUILD)/packed.bin
+$(BUILD)/packed.bin: code/pack.py $(BUILD)/short.table $(BUILD)/proof.bin
 	$(PYTHON) $^ $@
 
 lean: $(BUILD)/proof.bin

@@ -1,6 +1,6 @@
 """Check the worked example and test its factors by direct two-copy splits."""
 from collections import Counter
-from itertools import islice
+from itertools import islice, product
 import unittest
 
 from prefix import ALPHABET, BUILD, Certificate, advance, letters
@@ -46,6 +46,17 @@ class Example(unittest.TestCase):
         self.assertEqual(generated, EXAMPLE)
         paper = (BUILD.parent / "paper" / "shuffle-square-5.tex").read_text()
         self.assertIn(generated, paper)
+
+    def test_suffix_returns(self):
+        # Use all short ternary words, including prefixes with earlier returns.
+        for n in range(8):
+            for word in product(range(3), repeat=n):
+                queues = Counter()
+                for a in word:
+                    queues = advance(queues, a)
+                text = "".join(map(str, word))
+                found = any(is_square(text[i:]) for i in range(n))
+                self.assertEqual(b"" in queues, found, text)
 
     def test_all_factors(self):
         self.assertTrue(is_square("010212"))

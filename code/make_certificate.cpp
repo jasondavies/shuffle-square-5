@@ -4,7 +4,7 @@
 #include <array>
 #include <cassert>
 #include <cstdint>
-#include <cstdio>
+#include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include <map>
@@ -26,17 +26,24 @@ array<array<Edge,5>,S> edges;
 vector<Perm> permutations;
 void read_table() {
     int size;
-    cin >> size;
-    assert(size == S);
+    if (!(cin >> size) || size != S) {
+        cerr << "Unexpected state count\n";
+        exit(1);
+    }
     map<Perm,int> index;
     for (auto &row : edges) for (auto &e : row) {
         cin >> e.to;
         for (int &x : e.p) cin >> x;
+        auto sorted = e.p;
+        sort(sorted.begin(), sorted.end());
+        if (!cin || e.to < -1 || e.to >= S || sorted != Perm{0,1,2,3,4}) {
+            cerr << "Invalid state transition\n";
+            exit(1);
+        }
         auto it = index.emplace(e.p, permutations.size());
         if (it.second) permutations.push_back(e.p);
         e.id = it.first->second;
     }
-    assert(cin);
 }
 
 struct Moves {
@@ -93,9 +100,9 @@ struct Layer {
         }
     }
 
-    // Gauss-Seidel sweep in increasing height. The right hand side has
-    // been multiplied by 4. Iterate with 3.5345 and a small additive
-    // term so the final inequalities at 3.535 have positive slack.
+    // Sweep in increasing height, reading the old values at the cap.
+    // sum[j] is R_s(d)/50 in the notation of the paper. Using the
+    // coefficient 706.9 instead of 707 leaves room for rounding.
     void sweep(const Layer &lo, const Layer &hi, const vector<U> &v) {
         collapse(lo);
         int D = width / 5;

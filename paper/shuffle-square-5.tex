@@ -34,8 +34,9 @@ and subtract a charge for each unfinished shuffle of a suffix.
 For a prefix of positive score, the scores of its one-letter extensions
 sum to at least $707/200$ times its own score. This gives
 both the count and a rule for constructing an infinite word, one letter
-at a time. The proof uses elementary counting and a finite, computer-checked
-certificate of integer inequalities.
+at a time. The proof uses elementary counting and a finite certificate of
+integer inequalities. We formalize the proof, including the verification of
+the certificate, in Lean~4.
 \end{abstract}
 
 \section{The result}
@@ -88,8 +89,8 @@ If a suffix of $w$ is a shuffle square, then $\eps\in\Q(w)$.
 \begin{proof}
 Fix a partition of the suffix into the two copies. Take the last cut
 strictly before its end at which equally many letters of both copies
-have been read. Such a cut exists since we may cut before the first letter. From the chosen cut one copy
-leads strictly until the end. Start a queue with its first remaining
+have been read. We can always cut before the first letter. From the
+chosen cut one copy leads strictly until the end. Start a queue with its first remaining
 letter, push each subsequent letter of this copy, and pop on each
 letter of the other copy. Each pop is legal since the copies agree
 in order and had identical prefixes at the cut. The last pop empties
@@ -269,17 +270,18 @@ Taking the least letter of positive score gives the prefix
 The direct algorithm keeps all histories and has an exponential upper bound on space.
 
 \paragraph{Reproduction and formal verification.}
-Run \code{python3 code/reproduce_five.py} in the
-companion repository. The independent verifier \code{code/verify_five.cpp}
-rebuilds the states
-and checks the integers directly. Each side has at most six terms, each
-a 32-bit unsigned entry times a coefficient at most 800, so 64-bit
-unsigned arithmetic suffices. The Lean~4 development uses its own checker
-over natural numbers. It proves that passing this checker implies the
-count and infinite avoidance, starting from the definition of a shuffle.
-It uses \code{native_decide} for the concrete table, so this last
-calculation trusts Lean's compiler. Run \code{make lean} to build the
-proof and report its dependencies.
+Run \code{python3 code/reproduce_five.py} in the companion repository.
+An independent C++ verifier rebuilds the states and checks the integers
+directly. Each side has at most six terms, each a 32-bit unsigned entry
+times a coefficient at most 800, so 64-bit unsigned arithmetic suffices.
+
+The Lean~4 proof starts from the definition of a shuffle. To check many
+inequalities at once, we pack weights as base-$2^{44}$ digits of natural
+numbers. We prove that the digit operations implement the queue transitions
+and that carries cannot invalidate the comparisons. The data reader supplies
+only numerals. Lean's kernel verifies every batch by reduction
+(\code{decide +kernel}). Run \code{make lean} to build the proof and
+list the axioms of both theorems.
 
 \begin{thebibliography}{9}
 \small\setlength{\itemsep}{2pt}

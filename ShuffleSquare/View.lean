@@ -14,6 +14,75 @@ the last, and the excess over six, capped at six. In particular
 
 namespace ShuffleSquare
 
+inductive View where
+  | empty
+  | one (a : Letter)
+  | two (a b : Letter)
+  | three (a b c : Letter)
+  | four (a b c d : Letter)
+  | five (a b c d e : Letter)
+  | many (h : Fin 7) (a b c z : Letter)
+
+
+def cap (n : Nat) : Fin 7 := ⟨min n 6, by omega⟩
+
+namespace View
+
+def map (f : Letter → Letter) : View → View
+  | .empty => .empty
+  | .one a => .one (f a)
+  | .two a b => .two (f a) (f b)
+  | .three a b c => .three (f a) (f b) (f c)
+  | .four a b c d => .four (f a) (f b) (f c) (f d)
+  | .five a b c d e => .five (f a) (f b) (f c) (f d) (f e)
+  | .many h a b c z => .many h (f a) (f b) (f c) (f z)
+
+def push (v : View) (x : Letter) : View :=
+  match v with
+  | .empty => .one x
+  | .one a => .two a x
+  | .two a b => .three a b x
+  | .three a b c => .four a b c x
+  | .four a b c d => .five a b c d x
+  | .five a b c _ _ => .many 0 a b c x
+  | .many h a b c _ => .many (cap (h.val + 1)) a b c x
+
+def front : View → Letter
+  | .one a | .two a _ | .three a _ _ | .four a _ _ _ | .five a _ _ _ _
+  | .many _ a _ _ _ => a
+  | .empty => 0
+
+def last : View → Letter
+  | .one a | .two _ a | .three _ _ a | .four _ _ _ a | .five _ _ _ _ a
+  | .many _ _ _ _ a => a
+  | .empty => 0
+
+/-- Coefficients of the two kinds of transition, multiplied by 200. -/
+def pushCost (v : View) (x : Letter) : Nat := if x = v.last then 50 else 100
+
+def popCost : View → Nat
+  | .two a b | .three a b _ | .four a b _ _ | .five a b _ _ _
+  | .many _ a b _ _ => if a = b then 800 else 400
+  | _ => 400
+
+/-- Possible views after deleting the front, before renaming. -/
+def pops : View → List View
+  | .empty => []
+  | .one _ => [.empty]
+  | .two _ b => [.one b]
+  | .three _ b c => [.two b c]
+  | .four _ b c d => [.three b c d]
+  | .five _ b c d e => [.four b c d e]
+  | .many h _ b c z =>
+    if h = 0 then
+      (List.finRange 5).flatMap fun d =>
+        (List.finRange 5).map fun e => View.five b c d e z
+    else
+      let atHeight := fun k => (List.finRange 5).map fun d => View.many k b c d z
+      atHeight (cap (h.val - 1)) ++ if h = 6 then atHeight 6 else []
+
+end View
+
 def view : Word → View
   | [] => .empty
   | [a] => .one a

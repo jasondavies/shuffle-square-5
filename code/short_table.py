@@ -1,10 +1,9 @@
 """Build the 12-letter cutoff DFA for the certificate search.
 
-The verifier reconstructs the language separately. This program only
-prepares input for make_certificate.cpp.
+The verifier reconstructs the language separately. The generator and Lean encoder
+both take the resulting transition table as input.
 """
 from itertools import combinations, product
-import sys
 
 
 def canon(w):

@@ -19,6 +19,8 @@ def advance(queues, a):
     letter = bytes([a])
     result = Counter({letter: 1})
     for q, multiplicity in queues.items():
+        if not q:
+            continue
         result[q + letter] += multiplicity
         if q[0] == a:
             result[q[1:]] += multiplicity
@@ -86,7 +88,7 @@ def letters(cert):
 
 if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
-    parser.add_argument("length", nargs="?", type=int, default=40)
+    parser.add_argument("length", nargs="?", type=int, default=48)
     parser.add_argument("--build", type=Path, default=BUILD)
     args = parser.parse_args()
     if args.length < 0:

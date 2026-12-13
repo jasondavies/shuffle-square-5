@@ -177,8 +177,8 @@ Num after_pop(int h,const Descriptor &d,const Move &e) {
 }
 
 void verify() {
-    // All coefficients are at most 800, applied to at most 11 unsigned
-    // 32-bit entries, so every intermediate fits in an unsigned 64-bit word.
+    // Each side has at most six terms, each a 32-bit unsigned entry
+    // times a coefficient at most 800. Every intermediate fits in 64 bits.
     Num first=UINT64_MAX, second=UINT64_MAX, rows=0;
     for (int s=0; s<int(T.size()); ++s) {
         Num income=0,charge=707ULL*v[s];
@@ -197,23 +197,23 @@ void verify() {
         const auto &next=layers[min(h+1,cap)];
         for (int s=0; s<int(T.size()); ++s) for (int j=0; j<L.width; ++j) {
             Descriptor d(L.length,j);
-            Num lhs=707ULL*L.at(s,j),rhs=0;
+            Num allowance=707ULL*L.at(s,j),cost=0;
             for (int c=0; c<5; ++c) {
                 const Move &e=T[s][c];
                 if (e.target<0) continue;
                 int word;
                 if (h<6) word=d.pushed(c,e.p);
                 else word=125*e.p[d.q[0]]+25*e.p[d.q[1]]+5*e.p[d.q[2]]+e.p[c];
-                rhs+=(c==d.last()?50ULL:100ULL)*next.at(e.target,word);
+                cost+=(c==d.last()?50ULL:100ULL)*next.at(e.target,word);
             }
             const auto &e=T[s][d.q[0]];
             if (e.target>=0)
-                rhs+=(h>=2 && d.q[0]==d.q[1]?800ULL:400ULL)*after_pop(h,d,e);
-            if (lhs<rhs)
+                cost+=(h>=2 && d.q[0]==d.q[1]?800ULL:400ULL)*after_pop(h,d,e);
+            if (allowance<cost)
                 throw runtime_error("queue inequality, h="+to_string(h)+
                                     " s="+to_string(s)+" q="+to_string(j)+
-                                    " deficit="+to_string(rhs-lhs));
-            second=min(second,lhs-rhs);
+                                    " deficit="+to_string(cost-allowance));
+            second=min(second,allowance-cost);
             ++rows;
         }
     }

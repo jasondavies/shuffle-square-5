@@ -6,8 +6,8 @@ package shuffle_square where
 
 require mathlib from git "https://github.com/leanprover-community/mathlib4.git" @ "v4.35.0"
 
--- Compile only the small executable checker, which has no Mathlib dependencies.
-lean_lib Checker where
+-- The data reader builds literals at elaboration time.
+lean_lib ReadRows where
   precompileModules := true
 
 -- Recreate the untrusted witness before elaborating the proof, including
@@ -15,7 +15,7 @@ lean_lib Checker where
 target certificate pkg : FilePath := do
   let paths : Array FilePath := #["Makefile", "code/short_table.py", "code/make_certificate.cpp", "code/pack.py"]
   let files ← paths.mapM (fun p => inputTextFile (pkg.dir / p))
-  buildFileAfterDep (pkg.dir / "build" / "certificate.txt")
+  buildFileAfterDep (pkg.dir / "build" / "packed.bin")
       (Job.collectArray files) fun _ => do
     proc { cmd := "make", args := #["certificate"], cwd := some pkg.dir } (quiet := true)
 
