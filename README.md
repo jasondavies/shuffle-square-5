@@ -1,6 +1,8 @@
 # Shuffle Squares Are 5-Avoidable
 
-[Read the manuscript](paper/shuffle-square-5.pdf) · [LaTeX source](paper/shuffle-square-5.tex) · [Lean theorems](ShuffleSquare.lean) · [Verification record](code/five-checks.json)
+Jason Davies · [Hexagon 2612.01822](https://hexagonmath.org/2612.01822) · 13 December 2026
+
+[Paper (PDF)](paper/shuffle-square-5.pdf) · [LaTeX source](paper/shuffle-square-5.tex) · [Lean theorems](ShuffleSquare.lean) · [Verification record](code/five-checks.json)
 
 A **shuffle square** is a nonempty word whose positions split into two equal
 subsequences. For instance, positions 1, 2, 4 and 3, 5, 6 in `010212` both
@@ -17,7 +19,7 @@ polynomial time**. Its first 24 letters are
 
 The proof uses elementary counting and a computer-assisted check of integer
 inequalities. Lean 4 verifies the count, the certificate, both construction
-rules and the polynomial bound on automaton vertices. The manuscript is a draft.
+rules and the polynomial bound on automaton vertices.
 
 ## Why it works
 
@@ -48,7 +50,7 @@ charges at **every** queue length.
 
 Both rules choose the least letter of positive score. They use different
 scores and need no lookahead or random bits. See [the implementation
-notes](code/README.md) and Sections 5–6 of the manuscript.
+notes](code/README.md) and Sections 5–6 of the paper.
 
 ### Free words by index
 
