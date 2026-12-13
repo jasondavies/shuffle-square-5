@@ -1,0 +1,303 @@
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[letterpaper,margin=0.9in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,booktabs,microtype}
+\usepackage{xcolor}
+\definecolor{ink}{HTML}{164F73}
+\usepackage[colorlinks,allcolors=ink,pdftitle={Shuffle Squares Are 5-Avoidable}]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\A}{\mathcal A}
+\newcommand{\Q}{\mathcal Q}
+\newcommand{\D}{\mathcal D}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{\nolinkurl{#1}}}
+\newcommand{\arxiv}[1]{\href{https://arxiv.org/abs/#1}{arXiv\thinspace\nolinkurl{#1}}}
+\setlength{\emergencystretch}{1em}
+\raggedbottom
+\begin{document}
+\begin{center}
+  {\LARGE\bfseries Shuffle Squares Are 5-Avoidable\par}
+\end{center}
+
+\begin{abstract}
+A shuffle square is a nonempty interleaving of two copies of the same word.
+We prove that at least $(707/200)^n$ words of length $n$ on five letters
+contain no shuffle square as a factor. We assign a weight to each prefix
+and subtract a charge for each unfinished shuffle of a suffix.
+For a prefix of positive score, the scores of its one-letter extensions
+sum to at least $707/200$ times its own score. This gives
+both the count and a rule for constructing an infinite word, one letter
+at a time. The proof uses elementary counting and a finite, computer-checked
+certificate of integer inequalities.
+\end{abstract}
+
+\section{The result}
+
+A \emph{factor} is a contiguous block of letters. In a \emph{shuffle
+square}, the positions can be partitioned into two sets that spell the
+same nonempty word when read from left to right. For example, in
+$\mathbf{01}0\mathbf{2}12$ positions $1,2,4$ and $3,5,6$ both spell $012$.
+Call a word \emph{free} if none of its factors is a shuffle square.
+
+Guégan and Ochem~\cite{GO} proved that shuffle squares are avoidable on
+seven letters. Bulteau, Jugé and Vialette~\cite[Theorem~1]{BJV} proved
+that at least $4.56^n$ words of length $n$ on six letters are free.
+We address the five-letter case of the question listed by Amarilli~\cite{A}.
+
+\begin{theorem}\label{thm:main}
+Let $\A=\{0,1,2,3,4\}$ and let $N_n$ count the free words in $\A^n$.
+For every integer $n\ge 0$,
+\[
+                 N_n\ \ge\ \rho^n,\qquad \rho=\frac{707}{200}=3.535 .
+\]
+There is a computable infinite free word over $\A$.
+\end{theorem}
+
+An ordinary square has a specified second half once its first half is known.
+In a shuffle the two copies can move ahead at different times. We follow
+the unmatched letters of the leading copy in a queue, as in the recognition
+algorithm of Buss and Soltys~\cite{BS}. We combine this with suffix weights
+of the kind used by Rosenfeld~\cite{R} for ordinary squares. The key is to
+weight each unfinished queue \emph{in the current suffix state}. A single
+inequality then bounds the cost of advancing that queue by one letter,
+however long it has become.
+
+\section{The score of a prefix}\label{sec:score}
+
+Write $\eps$ for the empty word. Keep a multiset $\Q(w)$ of queues after
+reading $w$, initially $\Q(\eps)=\varnothing$. The front of a queue is on
+the left. To form $\Q(wa)$, start with one copy of the one-letter queue $a$.
+For each occurrence of a nonempty queue $q$ in $\Q(w)$, insert $qa$
+(a push). If $q=at$, also insert $t$ (a pop). An empty queue records a
+completion and has no successors. For example, on the input $010212$
+one sequence of queues is
+\[
+               0,\quad 01,\quad 1,\quad 12,\quad 2,\quad \eps.
+\]
+
+\begin{lemma}\label{lem:return}
+If a suffix of $w$ is a shuffle square, then $\eps\in\Q(w)$.
+\end{lemma}
+\begin{proof}
+Fix a partition of the suffix into the two copies. Take the last cut
+strictly before its end at which equally many letters of both copies
+have been read. Such a cut exists since we may cut before the first letter. From the chosen cut one copy
+leads strictly until the end. Start a queue with its first remaining
+letter, push each subsequent letter of this copy, and pop on each
+letter of the other copy. Each pop is legal since the copies agree
+in order and had identical prefixes at the cut. The last pop empties
+the queue.
+\end{proof}
+
+For each prefix $w$ let $V(w)$ be a budget. Let $C(w,q)\ge 0$ be the
+charge for one occurrence of queue $q$ at $w$. Require
+\[
+        0<V(\eps),\qquad V(w)\le V(\eps),\qquad C(w,\eps)=V(w).
+\]
+In particular, completing a shuffle costs the entire budget. Define
+\[
+                P(w)=V(w)-\sum_{q\in\Q(w)}C(w,q),
+\]
+counting multiplicities. For every $w$ and every nonempty $q=bt$ with front letter $b$, require
+\begin{align}
+ \sum_{a\in\A}\bigl(V(wa)-C(wa,a)\bigr)&\ \ge\ \rho V(w),
+   \label{eq:outer}\\
+ \sum_{a\in\A} C(wa,qa)+C(wb,t)&\ \le\ \rho C(w,q).
+   \label{eq:inner}
+\end{align}
+The first accounts for starting a queue at the new position. The second
+accounts for all pushes and the one possible pop of an existing queue.
+
+\begin{proposition}\label{prop:growth}
+These conditions imply Theorem~\ref{thm:main} if $V$ and $C$ are computable and rational.
+\end{proposition}
+\begin{proof}
+If $P(w)>0$, no queue is empty. Summing~\eqref{eq:inner} over $\Q(w)$
+and subtracting the resulting costs from~\eqref{eq:outer} gives
+\begin{equation}\label{eq:growth}
+                  \sum_{a\in\A}P(wa)\ \ge\ \rho P(w).
+\end{equation}
+Keep the empty word and, at every retained word, all children of positive
+score. By Lemma~\ref{lem:return} every retained word is free, since a
+forbidden factor would end at a prefix with nonpositive score.
+Omitting nonpositive children can only increase the sum in~\eqref{eq:growth}.
+Thus the scores at depth $n$ sum to at least $\rho^n V(\eps)$ by induction.
+Each is at most $V(\eps)$, giving the count.
+
+Every retained word has a retained child. Choosing the least such letter in the original alphabet
+at each step constructs an infinite free word. Each decision involves
+only a finite multiset and exact rational comparisons.
+\end{proof}
+
+\section{Finite inequalities for unbounded queues}\label{sec:finite}
+
+\paragraph{States and names.}
+Use a finite set of states with initial state $s_0$. At state $s$, each
+letter $a$ leads to a state $s_a$ and a permutation $\pi_a$ of $\A$.
+Letters here are in the current names. Start with the identity naming,
+and after reading $a$ apply $\pi_a$ to all names, including the letters of
+every queue. This just permutes the summation in~\eqref{eq:outer}
+and~\eqref{eq:inner}. Rejected letters can go to a sink of weight zero
+with identity transitions. We omit their zero contributions from sums.
+
+\paragraph{The full queue and its descriptor.}
+Let $e(q)$ be the number of adjacent equal pairs in $q$ and put
+\[
+       \phi(q)=2^{-|q|-e(q)}, \qquad \phi(\eps)=1.
+\]
+Both the length and $e(q)$ refer to the full queue. The extra discount
+for equal neighbors reflects a constraint on completion. Popping two
+equal letters consecutively would itself produce a shuffle square.
+The descriptor $\delta(q)$
+stores $h=\min\{|q|,12\}$. For $h\le 5$ it stores every letter. For
+$h\ge 6$ it stores the first three letters and the last, in that order.
+Use $\eps$ also for the empty descriptor. With a nonnegative integer
+table $F_s(d)$ put $v_s=F_s(\eps)$ and set, in the names at $w$,
+\[
+           V(w)=v_s,\qquad C(w,q)=\phi(q)F_s(\delta(q)).
+\]
+We require $0<v_{s_0}$ and $v_s\le v_{s_0}$ for every $s$.
+
+\paragraph{Updating a descriptor.}
+For any descriptor $d$ write $H_a(d)=F_{s_a}(\pi_a d)$, where $\pi_a$
+acts on the stored letters. For $q=bt$ let $d=\delta(q)$. A push of $a$
+determines $d^+_a=\delta(qa)$ before renaming. For a pop, form the following
+set $\D^-(d)$ of possible descriptors of $t$ before renaming.
+\begin{itemize}
+\item If $1\le h\le 5$, just delete the first letter. In particular
+at height one the result is $\eps$.
+\item If $6\le h\le12$, the new height is $h-1$, with $12$ also
+possible when $h=12$. Keep the old second and third letters as the
+new first two, and keep the old last letter. Fill all other stored
+positions arbitrarily. There are two free positions at new height five
+and one at each larger height.
+\end{itemize}
+In every case $\delta(t)\in\D^-(d)$. Only one pop is possible in a concrete
+queue, so a maximum over this set suffices.
+
+\paragraph{The integer tests.}
+Write $p_a=50$ if $a$ equals the last letter of $q$ and $p_a=100$
+otherwise. Write $r=800$ if the first two letters of $q$ exist and
+agree, and $r=400$ otherwise. These coefficients are determined by $d$.
+Indeed, $p_a=200\phi(qa)/\phi(q)$ and $r=200\phi(t)/\phi(q)$.
+
+At each state, and in the second line for each nonempty descriptor,
+test
+\begin{align}
+    707 v_s+100\sum_a H_a(\delta(a)) &\ \le\ 200\sum_a v_{s_a},
+       \label{eq:testOuter}\\
+    \underbrace{\sum_a p_a H_a(d^+_a)+
+       r\max_{u\in\D^-(d)} H_b(u)}_{\displaystyle R_s(d)}
+      &\ \le\ 707 F_s(d). \label{eq:testInner}
+\end{align}
+Here $b$ is the front letter. Since $\phi(a)=1/2$, the first test gives~\eqref{eq:outer}.
+Multiplying the second by $\phi(q)/200$ gives~\eqref{eq:inner} for any queue
+length, since renaming preserves $\phi$.
+
+\section{The certificate}\label{sec:cert}
+
+\paragraph{Choosing the states.}
+A shuffle square is minimal if it contains no shorter shuffle square.
+Take all minimal shuffle squares of length at most twelve. Normalize words
+by naming letters $0,1,\ldots$ in order of first appearance. The states
+are the normalized proper prefixes of these patterns, including the empty
+word $s_0$. Given $s$ and $a$, reject if a suffix of $sa$ normalizes to a
+pattern. Otherwise take the longest suffix normalizing to a state, and
+use this state for $s_a$. The normalizing permutation $\pi_a$ gives
+the remaining names to unused letters in increasing order of their old names.
+
+These states detect short squares. Dropping the last letter of a new
+pattern suffix gives a prefix already visible one step earlier.
+The proof works with \emph{any} transition table passing the integer tests.
+
+\paragraph{Generating the weights.}
+Start with $v_s=M=10^9$ at each nonsink state,
+all nonempty entries zero and all sink entries permanently zero.
+A normalization simultaneously updates the nonsink budgets by
+\[
+       v_s\gets\left\lfloor M\,\frac{B_s}{B_{s_0}}\right\rfloor,
+       \qquad B_s=2\sum_a v_{s_a}-\sum_a H_a(\delta(a)).
+\]
+First normalize 50 times. Then repeat the following step 220 times.
+Visit heights $1,\ldots,12$ in that order. At each height simultaneously
+replace the entries of that height at nonsink states by
+\[
+              F_s(d)\gets\left\lfloor\frac{50R_s(d)}{35345}\right\rfloor+100,
+\]
+using the latest available values at the other heights.
+Normalize once after each full sweep. Here $35345/50=706.9$ is slightly
+below $707$, leaving slack for rounding. Only the final inequalities matter.
+
+\paragraph{Verification.}
+Enumerating roots up to renaming of lengths one to six, interleaving two
+copies in every possible way and discarding nonminimal results gives 469
+patterns and 1,394 nonsink states. All descriptors are tested at every
+such state, including unreachable combinations. There are
+$5+25+125+625+3125+7\cdot625=8280$ nonempty descriptors.
+The maximum budget is $v_{s_0}=10^9$. The table gives the following
+minimum differences between right and left sides.
+\begin{center}
+\begin{tabular}{lrr}
+\toprule
+Test & Instances & Minimum slack\\
+\midrule
+\eqref{eq:testOuter} (state) & $1\,394$ & $67\,606\,867$\\
+\eqref{eq:testInner} (state and queue) & $11\,542\,320$ & $506\,542$\\
+\bottomrule
+\end{tabular}
+\end{center}
+For instance, the five first letters all give the same normalized state
+$\mathtt{0}$, with budget $727\,928\,286$ and a single queue named
+$\mathtt{0}$ of table weight $40\,919\,844$. Hence the sum of their scores is
+\[
+     5\bigl(727\,928\,286-\tfrac12\cdot40\,919\,844\bigr)
+       =3\,537\,341\,820>\rho V(\eps).
+\]
+The sink satisfies both inequalities with equality. Thus the hypotheses of
+Proposition~\ref{prop:growth} hold, proving Theorem~\ref{thm:main}.
+Taking the least letter of positive score gives the prefix
+\[
+             \mathtt{010201030102012310340103010201030401031201210213}.
+\]
+The direct algorithm keeps all histories and has an exponential upper bound on space.
+
+\paragraph{Reproduction and formal verification.}
+Run \code{python3 code/reproduce_five.py} in the
+companion repository. The independent verifier \code{code/verify_five.cpp}
+rebuilds the states
+and checks the integers directly. Each side has at most six terms, each
+a 32-bit unsigned entry times a coefficient at most 800, so 64-bit
+unsigned arithmetic suffices. The Lean~4 development uses its own checker
+over natural numbers. It proves that passing this checker implies the
+count and infinite avoidance, starting from the definition of a shuffle.
+It uses \code{native_decide} for the concrete table, so this last
+calculation trusts Lean's compiler. Run \code{make lean} to build the
+proof and report its dependencies.
+
+\begin{thebibliography}{9}
+\small\setlength{\itemsep}{2pt}
+\bibitem{A} A. Amarilli.
+\href{https://a3nm.net/work/research/questions/\#words-without-shuffle-squares}{Words without shuffle squares}.
+\emph{List of open questions}.
+\bibitem{BJV} L. Bulteau, V. Jugé and S. Vialette.
+On shuffled-square-free words. \emph{Theoretical Computer Science}
+\textbf{941} (2023), 91--103. \doi{10.1016/j.tcs.2022.10.028}.
+\bibitem{BS} S. Buss and M. Soltys.
+Unshuffling a square is NP-hard. \emph{Journal of Computer and System Sciences}
+\textbf{80} (2014), 766--776. \doi{10.1016/j.jcss.2013.11.002}.
+\bibitem{GO} G. Guégan and P. Ochem.
+A short proof that shuffle squares are 7-avoidable.
+\emph{RAIRO -- Theoretical Informatics and Applications}
+\textbf{50} (2016), 101--103. \doi{10.1051/ita/2016007}.
+\bibitem{R} M. Rosenfeld.
+Avoiding squares over words with lists of size three.
+Preprint (2026). \arxiv{2611.26768}.
+\end{thebibliography}
+\end{document}

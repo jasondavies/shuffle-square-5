@@ -1,0 +1,21 @@
+{
+  "certificate_sha256": "7a5d369470a11892aceaaef6495191e06509b84a4a064d06363527588935c10f",
+  "bytes": 46174856,
+  "verification": [
+    "Minimal patterns up to renaming: 469",
+    "Suffix states: 1394",
+    "Maximum suffix weight at start: 1000000000",
+    "Outer inequalities: 1394 minimum slack 67606867",
+    "Queue inequalities: 11542320 minimum slack 506542",
+    "Verified for rho = 707/200"
+  ],
+  "negative_controls_rejected": [
+    "nonpositive suffix weight",
+    "start weight is not maximal",
+    "outer inequality, s=0",
+    "queue inequality, h=1 s=0 q=0 deficit=447761092500",
+    "queue inequality, h=12 s=0 q=0 deficit=99899831450",
+    "extra certificate bytes",
+    "short certificate"
+  ]
+}
