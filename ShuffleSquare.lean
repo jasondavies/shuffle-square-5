@@ -3,6 +3,7 @@ module
 public import ShuffleSquare.Computable
 public import ShuffleSquare.Certificate
 public import ShuffleSquare.Packed.Sound
+public import Mathlib.Data.List.FinRange
 
 @[expose] public section
 
@@ -29,5 +30,34 @@ theorem five_avoidable : ∃ f : ℕ → Fin 5, Avoids f := by
 theorem primitive_avoidable : ∃ f : ℕ → Fin 5, Primrec f ∧ Avoids f := by
   obtain ⟨_, h⟩ := valid_table
   exact ⟨h.potential.stream, h.primitive, h.potential.avoids⟩
+
+private theorem partition_shuffle {n : ℕ} (xs : List (Fin n)) (color : Fin n → Bool)
+    (letter : Fin n → Letter) :
+    Shuffle ((xs.filter color).map letter)
+      ((xs.filter fun j => !color j).map letter) (xs.map letter) := by
+  induction xs using List.reverseRecOn with
+  | nil => exact .nil
+  | append_singleton xs j ih =>
+    cases h : color j
+    · simpa [List.filter_append, h] using Shuffle.right (letter j) ih
+    · simpa [List.filter_append, h] using Shuffle.left (letter j) ih
+
+/-- In every nonempty interval, any partition of the positions into two
+colors gives *different* words when each color is read in order. -/
+theorem five_avoidable_positions :
+    ∃ f : ℕ → Fin 5, Primrec f ∧ ∀ (i n : ℕ), 0 < n → ∀ color : Fin n → Bool,
+      ((List.finRange n).filter color).map (fun j => f (i + j.val)) ≠
+      ((List.finRange n).filter fun j => !color j).map (fun j => f (i + j.val)) := by
+  obtain ⟨f, hp, ha⟩ := primitive_avoidable
+  refine ⟨f, hp, ?_⟩
+  intro i n hn color h
+  apply ha i n
+  refine ⟨fun he => ?_, ?_⟩
+  · have hl := congrArg List.length he
+    simp [hn.ne'] at hl
+  · have hs := partition_shuffle (List.finRange n) color (fun j => f (i + j.val))
+    rw [h] at hs
+    rw [List.ofFn_eq_map]
+    exact ⟨_, hs⟩
 
 end ShuffleSquare

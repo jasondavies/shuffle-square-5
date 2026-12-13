@@ -73,6 +73,12 @@ at index $n$ of the constructed word is a primitive recursive function of $n$.
 The [rule for choosing the next letter](ShuffleSquare/Infinite.lean) needs
 no backtracking.
 
+For a statement directly in terms of positions, see
+[`ShuffleSquare.five_avoidable_positions`](ShuffleSquare.lean). In every
+nonempty interval of the infinite word, color each position either true or
+false. Reading each color in order always gives two different lists. This
+statement uses just Lean and Mathlib definitions.
+
 | Part of the proof | Lean files |
 | --- | --- |
 | Capture any shuffle-square suffix by a queue return | [Words](ShuffleSquare/Words.lean) |

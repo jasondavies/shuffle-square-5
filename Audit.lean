@@ -7,7 +7,8 @@ run_cmd do
   let allowed := #[``propext, ``Classical.choice, ``Quot.sound]
   for name in #[``ShuffleSquare.Packed.exists_checked, ``ShuffleSquare.Packed.valid,
       ``ShuffleSquare.Table.Valid.conclusion, ``ShuffleSquare.count_lower_bound,
-      ``ShuffleSquare.five_avoidable, ``ShuffleSquare.primitive_avoidable] do
+      ``ShuffleSquare.five_avoidable, ``ShuffleSquare.primitive_avoidable,
+      ``ShuffleSquare.five_avoidable_positions] do
     let axioms ← collectAxioms name
     logInfo m!"{name} depends on {axioms.toList}"
     for ax in axioms do
