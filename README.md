@@ -50,6 +50,20 @@ Both rules choose the least letter of positive score. They use different
 scores and need no lookahead or random bits. See [the implementation
 notes](code/README.md) and Sections 5–6 of the manuscript.
 
+### Free words by index
+
+[Corollary 5](paper/shuffle-square-5.pdf) makes the count constructive.
+At length $n$, [indexed.py](code/indexed.py) generates a distinct free
+word for each index from zero through $\lceil 3.537^n\rceil-1$ and
+recovers the index in polynomial time. Index zero gives the prefix
+of the polynomial rule. These examples use the table built by `make check`.
+
+```sh
+python3 code/indexed.py size 12                # 3833723
+python3 code/indexed.py encode 12 1000000      # 120412141310
+python3 code/indexed.py decode 120412141310    # 1000000
+```
+
 ## Reproduce the result
 
 A C++17 compiler and Python 3.9 or newer suffice for the independent check.
@@ -96,7 +110,9 @@ when the score is evaluated by the [automaton recurrence](ShuffleSquare/Automata
 The theorem `ShuffleSquare.automata_size` bounds each row by
 $C(n+1)^{3000}$ vertices. Lean also verifies integer scaling and a linear
 bit bound for the scaled mass of a row. Section 6 gives the full running-time
-argument on paper. The Python and C++ source files are tested separately.
+argument on paper. The theorem `ShuffleSquare.indexed_words` verifies the
+length, avoidance and decoding identity for every index in range. The
+Python and C++ source files are tested separately.
 
 For a statement directly in terms of positions, see
 [`ShuffleSquare.five_avoidable_positions`](ShuffleSquare.lean). In every
@@ -117,6 +133,7 @@ statement uses just Lean and Mathlib definitions.
 | The original history retains enough mass across phases | [Product](ShuffleSquare/Generations/Product.lean), [Mean](ShuffleSquare/Generations/Mean.lean), [Safety](ShuffleSquare/Generations/Safety.lean) |
 | Equivalence of the two descriptions of the modified score | [Cuts](ShuffleSquare/Automata/Cuts.lean), [Rows](ShuffleSquare/Automata/Rows.lean), [Evaluation](ShuffleSquare/Automata/Evaluation.lean) |
 | Polynomial automata and exact arithmetic | [Size](ShuffleSquare/Automata/Size.lean), [Summaries](ShuffleSquare/Automata/Summaries.lean), [Arithmetic](ShuffleSquare/Automata/Arithmetic.lean), [Weight](ShuffleSquare/Automata/Weight.lean) |
+| Capacities, encoding and decoding | [Index](ShuffleSquare/Index.lean) |
 
 [Audit.lean](Audit.lean) prints the axioms and fails on any dependency outside
 `propext`, `Classical.choice` and `Quot.sound`. The finite check uses

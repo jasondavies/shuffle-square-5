@@ -3,7 +3,7 @@ module
 public import ShuffleSquare.Automata.Arithmetic
 public import ShuffleSquare.Automata.Weight
 public import ShuffleSquare.Computable
-public import ShuffleSquare.Generations.Safety
+public import ShuffleSquare.Index
 public import ShuffleSquare.Certificate
 public import ShuffleSquare.Packed.Sound
 public import Mathlib.Data.List.FinRange
@@ -58,6 +58,16 @@ theorem automata_size :
       Automata.Fits w.length (C * (w.length+1)^3000) (Automata.row w t c) :=
   ⟨(Automata.alphabetFactor+3)^Generations.K,
     fun w _ ht c => Automata.row_bound w c ht⟩
+
+/-- Each index below the rounded-up lower bound gives a different free
+word of the prescribed length. Reading that word recovers its index. -/
+theorem indexed_words :
+    ∃ (T : Table Packed.State) (h : T.Valid), ∀ n i : ℕ,
+      i < ⌈(3537 / 1000 : ℚ)^n⌉₊ →
+      let w := Index.encode h.potential [] n i
+      w.length = n ∧ Free w ∧ Index.readIndex h.potential [] w = i := by
+  obtain ⟨T, h⟩ := valid_table
+  exact ⟨T, h, Index.from_empty h.potential (Generations.stable_table h)⟩
 
 private theorem partition_shuffle {n : ℕ} (xs : List (Fin n)) (color : Fin n → Bool)
     (letter : Fin n → Letter) :

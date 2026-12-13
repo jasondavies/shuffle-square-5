@@ -10,6 +10,7 @@
 \usepackage[colorlinks,allcolors=ink,pdftitle={Shuffle Squares Are 5-Avoidable}]{hyperref}
 
 \newtheorem{theorem}{Theorem}
+\newtheorem{corollary}[theorem]{Corollary}
 \newtheorem{lemma}[theorem]{Lemma}
 \newtheorem{proposition}[theorem]{Proposition}
 \newcommand{\eps}{\varepsilon}
@@ -29,8 +30,9 @@
 \begin{abstract}
 A shuffle square is a nonempty interleaving of two copies of the same word.
 We prove that at least $3.537^n$ words of length $n$ on five letters
-have no shuffle square as a factor. We also construct an infinite such word
-whose first $n$ letters can be computed deterministically in polynomial time.
+have no shuffle square as a factor. We give deterministic polynomial-time algorithms to
+construct the first $n$ letters of an infinite such word and to index
+a family of $\lceil 3.537^n\rceil$ such words of length $n$.
 We give each prefix a budget and charge it for every unfinished shuffle of a
 suffix. A gap between the growth of budgets and the growth of charges lets
 us periodically replace a queue of unmatched letters by a weighted family
@@ -487,6 +489,37 @@ Testing at most five children per letter proves Theorem~\ref{thm:main}.
 The rule is independent of the requested length. The vertex bound alone
 allows degree $3000$, so the guarantee is primarily asymptotic.
 See \code{code/polynomial.py} for a reference implementation.
+
+We can also construct many distinct free words by index.
+
+\begin{corollary}\label{cor:index}
+For each $n\ge 0$ one can encode the integers $0,\ldots,\lceil\lambda^n\rceil-1$
+as distinct free words of length $n$ and recover the index from a word in
+this family. Both algorithms are deterministic and run in polynomial time.
+\end{corollary}
+\begin{proof}
+At prefix $w$ with $k$ letters still to write, assign the integer capacity
+\[
+         L_k(w)=\left\lceil
+             \lambda^k\,\frac{\max\{\widetilde P(w),0\}}{V(\eps)}
+                         \right\rceil .
+\]
+The root has capacity $\lceil\lambda^n\rceil$, and $L_0(w)\le 1$.
+By Lemma~\ref{lem:replacement}, $\sum_a L_k(wa)\ge L_{k+1}(w)$, since
+rounding the summands up gives at least the ceiling of their sum.
+
+Allocate consecutive intervals of indices to the children in alphabet
+order, using their capacities and stopping when the parent interval is
+exhausted. Follow the interval containing the given index. Each chosen
+prefix has positive score, so the output is free. Its final interval is
+a singleton. Following the letters of the output recovers this interval
+and hence the index. The capacities require only $O(n)$-bit arithmetic
+in addition to the score evaluations. Index zero gives exactly the
+infinite word's length-$n$ prefix.
+\end{proof}
+
+At $n=12$, \code{code/indexed.py} maps index $1\,000\,000$ of $3\,833\,723$
+to $\mathtt{120412141310}$.
 
 \begin{thebibliography}{9}
 \small\setlength{\itemsep}{2pt}

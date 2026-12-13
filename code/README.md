@@ -1,7 +1,7 @@
 # Reproducing and constructing the words
 
 Run commands from the [repository root](../README.md). No third-party
-Python packages are required. Both programs compare exact integers.
+Python packages are required. The programs compare exact integers.
 
 ```sh
 make check
@@ -10,8 +10,8 @@ make example N=32
 make test
 ```
 
-Both programs generate prefixes of fixed infinite words. The requested
-length only determines when to stop. Neither program calls a shuffle-square
+The two prefix generators produce fixed infinite words. The requested
+length only determines when to stop. Neither generator calls a shuffle-square
 recognizer during generation.
 
 ## Which score is being computed?
@@ -86,7 +86,30 @@ like `python3 code/polynomial.py 24` gives `010201030102012310340201`.
 The direct rule first differs at letter 22. A longer example from
 `make polynomial N=32` is `01020103010201231034020102030102`.
 
+## Access by index
+
+The [encoder and decoder](indexed.py) implement Corollary 5. For any prefix,
+multiply its positive score divided by the starting budget by $3.537^k$,
+where $k$ letters remain. Round up to obtain its capacity. An index picks
+one of the child intervals in alphabet order. The last interval can be
+shortened when all the parent's indices have been assigned. On decoding,
+the next letter tells us which interval to keep.
+
+The indices start at zero. The family has size $\lceil 3.537^n\rceil$,
+so some free words lie outside it. For example, all five one-letter
+words are free, but only `0`, `1`, `2` and `3` have indices. Decoding
+a word outside the family gives an error.
+
+```sh
+python3 code/indexed.py size 12
+python3 code/indexed.py encode 12 1000000
+python3 code/indexed.py decode 120412141310
+```
+
 ## Tests
+
+[test_indexed.py](test_indexed.py) checks every index and input word
+through length four, larger examples and invalid inputs.
 
 [test_polynomial.py](test_polynomial.py) compares the automata with a literal
 simulation that enumerates every replacement. It checks the entire
