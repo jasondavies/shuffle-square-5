@@ -3,7 +3,7 @@ from collections import Counter
 from itertools import islice, product
 import unittest
 
-from polynomial import B, D, EMPTY, K, extend, letters, score
+from polynomial import B, D, EMPTY, K, Node, ONE, at, extend, letters, scan, score
 from prefix import ALPHABET, BUILD, Certificate
 from test_prefix import is_square
 
@@ -27,10 +27,11 @@ def alternatives(q):
 
 def explicit(word, k):
     """Exponential simulation for small instances, independent of the DAGs."""
-    old = Counter()
+    old, starts = Counter(), []
     for t, a in enumerate(word, 1):
         letter = bytes([a])
         new = Counter({(letter, b"", c): D**t for c in range(k)})
+        born = [Counter({letter: D**t}) for _ in range(k)]
         for (front, back, c), mass in old.items():
             if not front:
                 continue
@@ -41,17 +42,33 @@ def explicit(word, k):
                 new[front[1:], back, c] += mass*B
             elif c + 1 < k:
                 new[back, b"", c+1] += mass*B
+                born[c+1][back] += mass*B
             else:
                 share, remainder = divmod(mass*B, 5**len(back))
                 if remainder:
                     raise ArithmeticError("nonintegral reset")
                 for q in alternatives(back):
                     new[q, b"", 0] += share
+                    born[0][q] += share
+        starts.append(born)
         old = new
     counts = Counter()
     for (front, back, _), mass in old.items():
         counts[profile(front+back)] += mass
-    return counts
+    return counts, starts
+
+
+def paths(root):
+    """Enumerate labelled paths literally, including parallel contributions."""
+    pending = [(root, b"", 1)]
+    words = Counter()
+    while pending:
+        v, word, weight = pending.pop()
+        if v.end:
+            words[word] += v.end * weight
+        for a, w, c in v.edges:
+            pending.append((w, word + bytes([a]), c * weight))
+    return words
 
 
 def dynamic(word, k):
@@ -63,11 +80,32 @@ def dynamic(word, k):
 
 
 class Polynomial(unittest.TestCase):
+    def compare_histories(self, word, k):
+        totals, starts = explicit(word, k)
+        rows = []
+        for t, phases in enumerate(starts, 1):
+            row, actual = extend(rows, word[:t], k)
+            rows.append(row)
+            for c, born in enumerate(phases):
+                self.assertEqual(paths(at(row, c)), born, (word, k, t, c))
+            # Every reachable path has positive integer weight.
+            for root in row:
+                self.assertLessEqual(sum(paths(root).values()), (4*B)**t)
+        self.assertEqual(actual, totals, (word, k))
+
+    def test_complete_block(self):
+        # F([02],0102) and a case where both assignments yield the same word.
+        root = Node(0, [(0, Node(0, [(2, ONE, 1)]), 1)])
+        _, complete = scan(root, bytes([0, 1, 0, 2]))
+        self.assertEqual(paths(complete), {bytes([1, 0]): 1, bytes([0, 1]): 1})
+        _, complete = scan(root, bytes([0, 0, 2]))
+        self.assertEqual(paths(complete), {bytes([0]): 2})
+
     def test_all_short_words(self):
         for k in [1, 2, 3]:
             for xs in product(range(3), repeat=5):
                 word = bytes(xs)
-                self.assertEqual(dynamic(word, k), explicit(word, k), (word,k))
+                self.compare_histories(word, k)
 
     def test_hidden_letters(self):
         # A single old letter can remain at the front for an entire block.
@@ -76,7 +114,7 @@ class Polynomial(unittest.TestCase):
                   "0102120131", "00000000", "0123400123"]:
             word = bytes(map(int, s))
             for k in [1, 2, 4]:
-                self.assertEqual(dynamic(word, k), explicit(word, k), (word,k))
+                self.compare_histories(word, k)
         self.assertGreater(len(list(alternatives(bytes([1,2,3,4,1,2])))), 1)
 
     def test_true_completions(self):
@@ -84,7 +122,7 @@ class Polynomial(unittest.TestCase):
             self.assertTrue(is_square(s))
             word = bytes(map(int, s))
             self.assertGreaterEqual(dynamic(word, K)[EMPTY], K * D**len(word))
-        self.assertEqual(dynamic(bytes([0,1,0,2,1,2]), K), explicit(bytes([0,1,0,2,1,2]), K))
+        self.compare_histories(bytes([0, 1, 0, 2, 1, 2]), K)
 
     def test_growth_and_choice(self):
         cert = Certificate(BUILD)

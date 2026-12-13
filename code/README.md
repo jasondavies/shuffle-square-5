@@ -52,22 +52,28 @@ shows why averaging the phases pays for all replacements.
   pair can cross the join.
 * `Node` stores a terminal weight and labelled edges to smaller acyclic
   automata. `linear` forms weighted sums by merging root choices.
-  `summaries` totals path weights by profile, visiting each vertex once.
+  `summaries` follows paths forward, combining those at the same vertex
+  with the same profile. Later calls reuse the totals at the requested root.
 * `finish` handles a block ending in the last pop of a generation. The
   one-letter base case forces that final pop. A longer block branches on
-  assigning its first letter to a push or a pop.
+  assigning its first letter to a push or a pop. Each layer only needs
+  vertices reached by the forward scan.
 * `reset` builds paths for the allowed profiles. `predecessors` works
   backwards, omitting profiles from which no desired terminal is reachable.
   A path from the empty profile spells exactly one queue. Its terminal
   weight is the replacement mass for that queue.
-* `unfinished` handles a final block with a **nonempty** tail of the
-  old generation still unconsumed. A final pop at the last position
-  belongs to `finish` instead.
+* `scan` computes the profile totals of paths ending with a **nonempty**
+  tail of the old generation. It records the vertices reached before
+  each letter so that `finish` can work backwards from a final pop.
+  The two results are disjoint.
 * `extend` builds the row at the new cut. Earlier rows are shared by
   every candidate child. Slot $c$ at cut $t$ represents the automaton
   $A_{t,c}$ of Section 6. At most $t-1$ promotions can have occurred, so
-  phases $c\ge t-1$ have identical rows. `at` shares the last slot and
-  `copies` accounts for its multiplicity when computing totals.
+  phases $c\ge t-1$ have identical rows. The code also compares the
+  terminal weights and outgoing edges of adjacent final slots. If they
+  coincide, `share_tail` merges them. Once every earlier block uses
+  its final slot, every further positive phase is identical. `at`
+  reads a shared slot and `copies` accounts for its multiplicity.
 * `score` applies the suffix state and its current letter permutation
   to profile totals. The scaling factor is $K D^t 4^t$, with $K=1500$
   and $D=5\cdot3535$. The factor $4^t$ clears the denominators of queue
@@ -77,14 +83,17 @@ The polynomial bound is asymptotic. The straightforward estimate in Section 6
 already allows $O(n^{3000})$ vertices in a single automaton, although this
 bound is loose. For experiments, start with short lengths. An invocation
 like `python3 code/polynomial.py 24` gives `010201030102012310340201`.
-The direct rule first differs at letter 22.
+The direct rule first differs at letter 22. A longer example from
+`make polynomial N=32` is `01020103010201231034020102030102`.
 
 ## Tests
 
 [test_polynomial.py](test_polynomial.py) compares the automata with a literal
-simulation that enumerates every replacement. It exercises all 243 ternary
-words of length five with one, two and three phases, and examples that reveal
-hidden letters in long queues. These small phase counts test the recurrence.
+simulation that enumerates every replacement. It checks the entire
+word-to-mass map at every cut and phase as well as the final profile totals.
+The tests exercise all 243 ternary words of length five with one, two and
+three phases, as well as examples that reveal hidden letters in long queues.
+These small phase counts test the recurrence.
 Only the full phase count is used by the construction. The tests also check
 the score inequality, the least-letter choice and the mass of true completions.
 

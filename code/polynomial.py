@@ -36,12 +36,12 @@ def join(p, q):
 
 class Node:
     """Acyclic word automaton. Path weight includes the terminal weight."""
-    __slots__ = ("end", "edges", "height")
+    __slots__ = ("end", "edges", "totals")
 
     def __init__(self, end, edges=()):
         self.end = end
+        self.totals = None
         self.edges = tuple(edges)  # triples (letter, destination, coefficient)
-        self.height = max((v.height+1 for _, v, _ in self.edges), default=0)
 
 
 ZERO = Node(0)
@@ -61,57 +61,59 @@ def linear(terms):
     return Node(end, ((a, v, c) for (a, v), c in edges.items()))
 
 
-def vertices(root):
-    """Visit each reachable vertex once in order of increasing height."""
-    seen, todo = {root}, [root]
-    while todo:
-        for _, child, _ in todo.pop().edges:
-            if child not in seen:
-                seen.add(child)
-                todo.append(child)
-    return sorted(seen, key=lambda x: x.height)
+def summaries(root):
+    """Total path weights by profile, cached at the requested root.
+
+    At a given depth we combine paths with the same vertex and profile.
+    The graph never changes, so later blocks can reuse the result.
+    """
+    if root.totals is None:
+        live = {(root, EMPTY): 1}
+        result = Counter()
+        while live:
+            new = Counter()
+            for (v, p), weight in live.items():
+                if v.end:
+                    result[p] += weight * v.end
+                for a, w, c in v.edges:
+                    new[w, join(p, SINGLE[a])] += weight * c
+            live = new
+        root.totals = result
+    return root.totals
 
 
-def summaries(nodes):
-    """Total path weights by profile, from each vertex to termination."""
-    dist = {}
-    for u in nodes:
-        values = Counter()
-        if u.end:
-            values[EMPTY] = u.end
-        for a, v, weight in u.edges:
-            for p, count in dist[v].items():
-                values[join(SINGLE[a], p)] += weight * count
-        dist[u] = values
-    return dist
+def finish(root, layers, block):
+    """Build F from the last position backwards, forcing a final pop.
 
-
-def finish(root, nodes, block):
-    """Consume a whole generation. The last letter must pop its last entry.
-
-    At vertex v the output language for a nonfinal input letter a is the
-    sum of prepending a to the push branch and following each a-edge for
-    the pop branch. Compute one table of vertices per suffix of the block.
+    layers[i] lists the vertices reached just before block[i]. A missing
+    entry in the backward pass means there are no completing paths.
     """
     out = {}
-    for v in nodes:
+    for v in layers[-1]:
         end = sum(c * w.end for a, w, c in v.edges if a == block[-1])
-        out[v] = Node(end) if end else ZERO
-    for a in reversed(block[:-1]):
+        if end:
+            out[v] = Node(end)
+    for a, layer in zip(reversed(block[:-1]), reversed(layers[:-1])):
+        if not out:
+            return ZERO
         prev = out
         out = {}
-        for v in nodes:
-            choices = [(c, prev[w]) for b, w, c in v.edges if a == b and prev[w] is not ZERO]
-            if prev[v] is not ZERO:
+        for v in layer:
+            choices = [(c, prev[w]) for b, w, c in v.edges if a == b and w in prev]
+            if v in prev:
                 choices.append((1, Node(0, [(a, prev[v], 1)])))
-            out[v] = linear(choices)
-    return out[root]
+            if choices:
+                out[v] = linear(choices)
+    return out.get(root, ZERO)
 
 
-def unfinished(root, nodes, block):
-    """Profile totals when at least one old letter remains after this block."""
+def scan(root, block):
+    """Profile totals when an old letter remains, and all complete transfers."""
     live = {(root, EMPTY): 1}
+    layers = []
     for a in block:
+        # Keep just the reachable vertices for the backward pass.
+        layers.append({v for v, _ in live})
         new = Counter()
         for (v, pushed), count in live.items():
             new[v, join(pushed, SINGLE[a])] += count
@@ -119,13 +121,12 @@ def unfinished(root, nodes, block):
                 if b == a and w.edges:
                     new[w, pushed] += c * count
         live = new
-    tails = summaries(nodes)
     result = Counter()
     for (v, pushed), count in live.items():
-        for tail, coeff in tails[v].items():
+        for tail, coeff in summaries(v).items():
             if tail != EMPTY:
                 result[join(tail, pushed)] += coeff * count
-    return result
+    return result, finish(root, layers, block)
 
 
 def predecessors(p):
@@ -170,9 +171,16 @@ def reset(totals):
     raise ValueError("unreachable queue profile")
 
 
+def share_tail(row):
+    """The last slot represents every remaining phase with this language."""
+    while len(row) > 1:
+        a, b = row[-2:]
+        if a.end != b.end or a.edges != b.edges:
+            break
+        row.pop()
+
+
 def at(row, phase):
-    # Before t generations are possible, all phases >= t-1 have identical
-    # histories. The last entry stands for all those phases.
     return row[min(phase, len(row)-1)]
 
 
@@ -197,22 +205,27 @@ def extend(rows, word, k=K):
         finished = []
         for c, root in enumerate(row):
             copies = k-c if c == len(row)-1 else 1
-            nodes = vertices(root)
-            add_scaled(totals, unfinished(root, nodes, block), scale * copies)
-            finished.append(finish(root, nodes, block))
+            tails, complete = scan(root, block)
+            add_scaled(totals, tails, scale * copies)
+            finished.append(complete)
+        share_tail(finished)
         blocks.append((scale, finished))
 
     start = Node(0, [(word[-1], ONE, D**t)])
     row = []
-    for c in range(min(t, k)):
+    # At positive phases only the predecessor index is used. Once every
+    # block uses its last slot, higher phases give the same result.
+    slots = min(k, 1 + max((len(group) for _, group in blocks), default=0))
+    for c in range(slots):
         prev = (c-1) % k
         old = linear((scale, at(group, prev)) for scale, group in blocks)
         if c == 0:
-            old = reset(summaries(vertices(old))[old])
+            old = reset(summaries(old))
         root = linear([(1, start), (1, old)])
         row.append(root)
-        copies = k-c if c == min(t, k)-1 else 1
-        add_scaled(totals, summaries(vertices(root))[root], copies)
+        copies = k-c if c == slots-1 else 1
+        add_scaled(totals, summaries(root), copies)
+    share_tail(row)
     return row, totals
 
 
