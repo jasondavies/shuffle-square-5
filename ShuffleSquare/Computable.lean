@@ -2,7 +2,7 @@ module
 
 public import ShuffleSquare.Soundness
 public import Mathlib.Computability.Primrec.List
-import Mathlib.Tactic.DeriveFintype
+import ShuffleSquare.Finite
 import Mathlib.Data.Fintype.EquivFin
 
 /-!
@@ -15,8 +15,6 @@ rationals by pairs of natural numbers with positive denominator.
 
 namespace ShuffleSquare
 open Primrec
-
-deriving instance Fintype for View
 
 noncomputable local instance : Primcodable View :=
   Primcodable.ofEquiv _ (Fintype.equivFin View)

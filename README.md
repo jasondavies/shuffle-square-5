@@ -16,8 +16,8 @@ polynomial time**. Its first 24 letters are
 ```
 
 The proof uses elementary counting and a computer-assisted check of integer
-inequalities. Lean 4 verifies the count, the certificate and the safety of
-both construction rules. The manuscript is a draft.
+inequalities. Lean 4 verifies the count, the certificate, both construction
+rules and the polynomial bound on automaton vertices. The manuscript is a draft.
 
 ## Why it works
 
@@ -89,9 +89,14 @@ The main theorems are [`ShuffleSquare.count_lower_bound` and
 The theorem `ShuffleSquare.primitive_avoidable` proves that the letter
 at index $n$ of the direct word is a primitive recursive function of $n$.
 The theorem `ShuffleSquare.generation_rule` proves that the modified score
-with 1,500 phases also gives an infinite free word. Section 6 proves
-correctness and bit complexity of the automaton evaluation on paper.
-The Lean proof reasons directly about the weighted histories.
+with 1,500 phases also gives an infinite free word.
+
+The theorem `ShuffleSquare.automaton_rule` verifies the same conclusion
+when the score is evaluated by the [automaton recurrence](ShuffleSquare/Automata/README.md).
+The theorem `ShuffleSquare.automata_size` bounds each row by
+$C(n+1)^{3000}$ vertices. Lean also verifies integer scaling and a linear
+bit bound for the scaled mass of a row. Section 6 gives the full running-time
+argument on paper. The Python and C++ source files are tested separately.
 
 For a statement directly in terms of positions, see
 [`ShuffleSquare.five_avoidable_positions`](ShuffleSquare.lean). In every
@@ -110,6 +115,8 @@ statement uses just Lean and Mathlib definitions.
 | Verify an actual table in the kernel | [Certificate](ShuffleSquare/Certificate.lean) |
 | Growth with periodic replacements | [Reset](ShuffleSquare/Generations/Reset.lean), [Growth](ShuffleSquare/Generations/Growth.lean) |
 | The original history retains enough mass across phases | [Product](ShuffleSquare/Generations/Product.lean), [Mean](ShuffleSquare/Generations/Mean.lean), [Safety](ShuffleSquare/Generations/Safety.lean) |
+| Equivalence of the two descriptions of the modified score | [Cuts](ShuffleSquare/Automata/Cuts.lean), [Rows](ShuffleSquare/Automata/Rows.lean), [Evaluation](ShuffleSquare/Automata/Evaluation.lean) |
+| Polynomial automata and exact arithmetic | [Size](ShuffleSquare/Automata/Size.lean), [Summaries](ShuffleSquare/Automata/Summaries.lean), [Arithmetic](ShuffleSquare/Automata/Arithmetic.lean), [Weight](ShuffleSquare/Automata/Weight.lean) |
 
 [Audit.lean](Audit.lean) prints the axioms and fails on any dependency outside
 `propext`, `Classical.choice` and `Quot.sound`. The finite check uses

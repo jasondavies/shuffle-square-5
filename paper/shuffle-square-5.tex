@@ -287,9 +287,9 @@ numbers. We prove that the digit operations implement the queue transitions
 and that carries cannot invalidate the comparisons. The data reader supplies
 only numerals. Lean's kernel verifies every batch by reduction
 (\code{decide +kernel}). Run \code{make lean} to build the proof and
-list the axiom dependencies. Lean checks the count and the safety of both
-letter-selection rules, including the one below. The automaton implementation
-and its time bound are justified in Section~\ref{sec:poly}.
+list the axiom dependencies. Lean checks the count, both letter-selection
+rules, the automaton recurrence, the vertex bound and the integer scaling
+below. Section~\ref{sec:poly} gives the running-time argument.
 
 \section{Periodic replacement of queues}\label{sec:reset}
 
@@ -372,12 +372,11 @@ word free. It begins $\mathtt{010201030102012310340201}$.
 
 \section{Deterministic polynomial time}\label{sec:poly}
 
-We show how to evaluate the modified score of any given word
-$w=w_1\cdots w_n$ in polynomial time. An acyclic weighted automaton
-assigns a mass to a word by summing over paths spelling it. A path
-contributes the product of its edge weights and its final vertex's
-terminal weight. Weights are nonnegative. Sum automata by disjoint union,
-combining their starting choices.
+We evaluate $\widetilde P(w)$ for $w=w_1\cdots w_n$ using acyclic weighted
+automata. The mass $A(x)$ of a word $x$ is the sum over paths spelling
+$x$ of the product of the initial, edge and terminal weights along the path.
+All weights are nonnegative. Write $[x]$ for a unit mass at $x$. To add
+automata take their disjoint union, combining the starting choices.
 
 \paragraph{One complete generation.}
 At a cut $j$, just after reading $w_j$, suppose an automaton $A$ gives
@@ -385,7 +384,13 @@ the masses of current generations $x$ with empty back part. Fix
 a later cut $t$ and the block $u=w_{j+1}\cdots w_t$. We want the
 distribution of the next generation $y$ when the last letter of $x$
 is popped exactly at $t$. In other words, $u$ interleaves $x$ and $y$,
-with its last position assigned to $x$.
+with its last position assigned to $x$. Call this transformation $F(A,u)$,
+before multiplying by $\beta^{|u|}$. For instance,
+\[
+   F([\mathtt{02}],\mathtt{0102}) = [\mathtt{10}] + [\mathtt{01}].
+\]
+The first or third position can supply the pop of $\mathtt{0}$, and the
+last must supply the pop of $\mathtt{2}$.
 
 For each vertex $v$ of $A$ and nonempty suffix $s$ of $u$, construct
 a vertex $F(v,s)$ for the outputs starting at $v$. For one letter $a$,
@@ -406,11 +411,15 @@ vertex. Multiply the result by $\beta^{|u|}$.
 \paragraph{Combining cuts.}
 Let $A_{t,c}$ collect histories that start a generation at cut $t$
 in phase $c$, including completions at $t$ with empty queue.
-Add a singleton $w_t$ of mass $1/K$ in every phase. The other
-contributions come from completing a generation from
-$A_{j,c-1}$ for every $j<t$, with phases taken modulo $K$. For $c=0$
-apply the replacement to their sum before adding the singleton.
-Every history beyond its first generation has a unique previous boundary.
+Write $R_0$ for replacement and let $R_c$ be the identity for $c\ne0$.
+Use phase indices modulo $K$. In increasing order of $t=1,\ldots,n$ form
+\[
+ A_{t,c}=\frac1K[w_t]+R_c\left(
+ \sum_{j=1}^{t-1}\beta^{t-j} F(A_{j,c-1}, w_{j+1}\cdots w_t)\right).
+\]
+The first term starts a new history. Every later generation has a unique
+previous boundary $j$. In particular an empty generation that ended at $j$
+cannot propagate to $t$, since $F$ requires a pop.
 
 There are $O(n^2)$ profiles. The profile of a concatenation follows from
 the two profiles, counting a possible equality across the join.
@@ -419,10 +428,16 @@ state computes the total mass $M_s$ at every profile $s$. Replacement
 needs only an automaton whose vertices are profiles. It starts at
 $\sigma(\eps)$, appends letters deterministically up to length $n$, and
 has terminal weight $M_s/5^h$ at a profile of length $h$.
-Thus $A_{t,0}$ has $O(n^2)$ vertices. Each subsequent phase adds at
-most a factor $O(n^2)$ from the choice of cut and suffix. Hence
-$A_{t,c}$ has $O(n^{2c+2})$ vertices and at most quadratically many
-edges in its number of vertices. Crucially, $c<K$ is bounded independently of $n$.
+Let $r_c$ be the maximum number of vertices used for any $A_{t,c}$.
+Then $r_0=O(n^2)$, regardless of the sizes of the automata fed to $R_0$.
+For $1\le c<K$ the singleton and the at most $n$ blocks of length at most
+$n$ give
+\[
+                 r_c\le 2 + n^2 r_{c-1}.
+\]
+Thus $r_c=O(n^{2c+2})$, with at most five edges per ordered pair of
+vertices. Even the temporary sum fed to $R_0$ has at most $n^2r_{K-1}$
+vertices. The exponent is bounded independently of $n$.
 
 \paragraph{An unfinished generation.}
 In each phase charge all of $A_{n,c}$, including $\eps$. For $j<n$,
@@ -431,20 +446,47 @@ of the pushed word $y$. A push updates the profile. A pop takes an edge
 with the given letter. Require a nonempty unconsumed tail $x'$ of the old
 generation. Compute its possible profiles and masses from the reached vertex
 by the same traversal. Charge $x'y$ using its profile and the factor
-$\beta^{n-j}$. This counts each history at its last boundary.
+$\beta^{n-j}$. The nonempty-tail condition excludes a history whose
+last pop of the current generation occurs at $n$, since that history
+already contributes to $A_{n,c+1}$. Each history is therefore counted
+exactly once at its last boundary.
+
+These traversals use only polynomially many entries. For example, at
+each position of the unfinished block, store one mass for each pair of
+a vertex and a pushed profile. Add the mass to the entry for a push,
+and add it times the edge weight to the appropriate entry for each
+possible pop. At the end, pair these masses with the profile totals for
+the nonempty tails.
 
 \paragraph{Bit complexity.}
-Scale masses at cut $t$ by $K D^t$ with $D=5\cdot3535$.
-Each step then multiplies by $5\cdot3537$, enough to divide by $5^h$
-at a replacement since the $h$ promoted letters were pushed in that
-block. The total scaled mass is at most $Kn(2D\beta)^n$, so phase zero
-uses $O(n)$ bits per weight. Given $r$ vertices and $b$ bits per weight,
-the next phase uses $O(n(b+\log(r+1)))$ bits, by summing products along
-paths of length at most $n$. Iterating this bound $K$ times is polynomial.
-Multiplying charges by $4^n$ clears the remaining denominators.
-All operations therefore take polynomial time. Testing at most five children
-per letter proves Theorem~\ref{thm:main}. The degree bound is large.
-See \code{code/polynomial.py} for the implementation.
+Scale masses at cut $t$ by $KD^t$, where $D=5\cdot3535$.
+A start has weight $D^t$ and each step multiplies by $B=D\beta=5\cdot3537$.
+At a replacement the $h$ promoted letters were pushed in that block, so
+$5^h$ divides the scaled mass. Write $W_{t,c}$ for the total scaled mass
+of $A_{t,c}$. Each step branches at most twice and replacement does not
+increase total mass. Thus by induction
+\[
+  W_{t,c}\le D^t+\sum_{j=1}^{t-1}(2B)^{t-j}W_{j,c-1}
+   \le (2B)^t\left(1+\sum_{j=0}^{t-1}2^j\right)=(4B)^t .
+\]
+Retain only vertices and edges on paths of positive weight. All weights
+can be kept integral. The block recursion uses only additions and
+multiplications, and replacement uses edges of weight one and the exact
+division above. Any nonzero weight in the resulting graph is bounded by
+the weight of a path using it, hence by the total mass. Similarly the sum
+of path weights from any reachable vertex is at most the total mass. Fix a positive path to that vertex and append each continuation.
+Intermediate block computations increase this bound by at most $(2B)^n$.
+
+Thus $O(n)$ bits per weight suffice. For a queue of length at most $n$,
+$|q|+e(q)\le 2n$, so multiplying charges by $4^n$ clears their denominators.
+The final comparison uses the integer
+$KD^n4^n\widetilde P(w)$. Its bit length is also $O(n)$ since the table
+is fixed and we sum only polynomially many contributions.
+
+Testing at most five children per letter proves Theorem~\ref{thm:main}.
+The rule is independent of the requested length. The vertex bound alone
+allows degree $3000$, so the guarantee is primarily asymptotic.
+See \code{code/polynomial.py} for a reference implementation.
 
 \begin{thebibliography}{9}
 \small\setlength{\itemsep}{2pt}

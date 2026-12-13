@@ -1,5 +1,7 @@
 module
 
+public import ShuffleSquare.Automata.Arithmetic
+public import ShuffleSquare.Automata.Weight
 public import ShuffleSquare.Computable
 public import ShuffleSquare.Generations.Safety
 public import ShuffleSquare.Certificate
@@ -33,12 +35,29 @@ theorem primitive_avoidable : ∃ f : ℕ → Fin 5, Primrec f ∧ Avoids f := b
   exact ⟨h.potential.stream, h.primitive, h.potential.avoids⟩
 
 /-- The second rule in the manuscript, with periodic queue replacements.
-The automaton implementation and bit complexity are described in Section 6. -/
+Here we score the weighted histories directly. -/
 theorem generation_rule :
     ∃ (T : Table Packed.State) (h : T.Valid),
       Avoids (Greedy.stream (Generations.score h.potential)) := by
   obtain ⟨T, h⟩ := valid_table
   exact ⟨T, h, Generations.avoids h⟩
+
+/-- Evaluating the rows at all cuts gives the same safe rule. -/
+theorem automaton_rule :
+    ∃ (T : Table Packed.State) (h : T.Valid),
+      Avoids (Greedy.stream (Automata.evalScore h.potential)) := by
+  obtain ⟨T, h⟩ := valid_table
+  have he : Automata.evalScore h.potential = Generations.score h.potential :=
+    funext (Automata.evalScore_eq h.potential)
+  exact ⟨T, h, by rw [he]; exact Generations.avoids h⟩
+
+/-- Every row of the recurrence has a polynomial-size acyclic weighted
+automaton. The exponent here measures just the vertex count. -/
+theorem automata_size :
+    ∃ C : ℕ, ∀ (w : Word) (t : ℕ), t ≤ w.length → ∀ c : Generations.Phase,
+      Automata.Fits w.length (C * (w.length+1)^3000) (Automata.row w t c) :=
+  ⟨(Automata.alphabetFactor+3)^Generations.K,
+    fun w _ ht c => Automata.row_bound w c ht⟩
 
 private theorem partition_shuffle {n : ℕ} (xs : List (Fin n)) (color : Fin n → Bool)
     (letter : Fin n → Letter) :
