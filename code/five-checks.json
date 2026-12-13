@@ -5,9 +5,9 @@
     "Minimal patterns up to renaming: 469",
     "Suffix states: 1394",
     "Maximum suffix weight at start: 1000000000",
-    "Outer inequalities: 1394 minimum slack 67606867",
+    "Outer inequalities: 1394 minimum slack 49343297",
     "Queue inequalities: 11542320 minimum slack 506542",
-    "Verified for rho = 707/200"
+    "Verified for growth 3537/1000 and queue rate 707/200"
   ],
   "negative_controls_rejected": [
     "nonpositive suffix weight",

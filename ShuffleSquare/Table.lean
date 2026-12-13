@@ -34,8 +34,8 @@ structure Valid : Prop where
   positive : 0 < T.weight T.start .empty
   bounded : ∀ s, T.weight s .empty ≤ T.weight T.start .empty
   perm : ∀ s a, Function.Bijective (T.rename s a)
-  outer : ∀ s, 707 * T.weight s .empty + 100 * (∑ a, T.after s a (.one a)) ≤
-    200 * (∑ a, T.after s a .empty)
+  outer : ∀ s, 3537 * T.weight s .empty + 500 * (∑ a, T.after s a (.one a)) ≤
+    1000 * (∑ a, T.after s a .empty)
   inner : ∀ s (d : View), ∀ u ∈ d.pops,
     (∑ a, d.pushCost a * T.after s a (d.push a)) +
        d.popCost * T.after s d.front u ≤ 707 * T.weight s d

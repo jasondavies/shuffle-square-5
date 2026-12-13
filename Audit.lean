@@ -8,7 +8,7 @@ run_cmd do
   for name in #[``ShuffleSquare.Packed.exists_checked, ``ShuffleSquare.Packed.valid,
       ``ShuffleSquare.Table.Valid.conclusion, ``ShuffleSquare.count_lower_bound,
       ``ShuffleSquare.five_avoidable, ``ShuffleSquare.primitive_avoidable,
-      ``ShuffleSquare.five_avoidable_positions] do
+      ``ShuffleSquare.five_avoidable_positions, ``ShuffleSquare.generation_rule] do
     let axioms ← collectAxioms name
     logInfo m!"{name} depends on {axioms.toList}"
     for ax in axioms do

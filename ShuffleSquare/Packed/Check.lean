@@ -58,8 +58,8 @@ variable (r : Row) (t : Letter → Row)
 def after (a : Letter) (d : View) := (t a).weight (d.map (r.perm a))
 
 def initial :=
-  decide (707 * r.weight .empty + 100 * plusFive (fun a => r.after t a (.one a))
-    ≤ 200 * plusFive (fun a => r.after t a .empty))
+  decide (3537 * r.weight .empty + 500 * plusFive (fun a => r.after t a (.one a))
+    ≤ 1000 * plusFive (fun a => r.after t a .empty))
 
 def one := batch 5 r.w₁
   (fun a => map₁ (shifted (r.perm a)) (right (t a).w₂ (r.perm a a).val))

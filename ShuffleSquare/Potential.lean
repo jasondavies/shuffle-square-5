@@ -23,7 +23,13 @@ namespace ShuffleSquare
 
 def rho : ℚ := 707 / 200
 
+def rate : ℚ := 3537 / 1000
+
 theorem rho_pos : 0 < rho := by norm_num [rho]
+
+theorem rate_pos : 0 < rate := by norm_num [rate]
+
+theorem rho_le_rate : rho ≤ rate := by norm_num [rho, rate]
 
 /-- The local inequalities refer to individual concrete queues. The
 functions can vanish on branches the chosen automaton has discarded. -/
@@ -34,7 +40,7 @@ structure Potential where
   bound : ∀ w, budget w ≤ budget []
   nonneg : ∀ w q, 0 ≤ fee w q
   terminal : ∀ w, fee w [] = budget w
-  outer : ∀ w, rho * budget w ≤
+  outer : ∀ w, rate * budget w ≤
     ∑ a : Letter, (budget (w ++ [a]) - fee (w ++ [a]) [a])
   inner : ∀ w (b : Letter) t,
     (∑ a : Letter, fee (w ++ [a]) ((b :: t) ++ [a])) + fee (w ++ [b]) t ≤
@@ -101,14 +107,15 @@ theorem no_return {w : Word} (h : 0 < P.score w) : [] ∉ pending w := by
   exact (not_lt_of_ge hc) (sub_pos.mp h)
 
 theorem growth {w : Word} (hw : 0 < P.score w) :
-    rho * P.score w ≤ ∑ a : Letter, P.score (w ++ [a]) := by
+    rate * P.score w ≤ ∑ a : Letter, P.score (w ++ [a]) := by
   have step (a : Letter) : P.score (w ++ [a]) =
       (P.budget (w ++ [a]) - P.fee (w ++ [a]) [a]) -
        P.charge (w ++ [a]) ((pending w).flatMap (moves a)) := by
     simp [score, extend, sub_add_eq_sub_sub]
   simp_rw [step]
   rw [Finset.sum_sub_distrib, score, mul_sub]
-  exact sub_le_sub (P.outer w) (P.advance_le w _ (P.no_return hw))
+  exact sub_le_sub (P.outer w) ((P.advance_le w _ (P.no_return hw)).trans
+    (mul_le_mul_of_nonneg_right rho_le_rate (P.charge_nonneg _ _)))
 
 /-- Retain a word exactly when its weight has stayed positive. -/
 def Live (w : Word) : Prop := ∀ p t : Word, p ++ t = w → 0 < P.score p
@@ -143,7 +150,7 @@ theorem mass_nonneg (w : Word) : 0 ≤ P.mass w := by
   · exact le_rfl
 
 theorem mass_growth (w : Word) :
-    rho * P.mass w ≤ ∑ a : Letter, P.mass (w ++ [a]) := by
+    rate * P.mass w ≤ ∑ a : Letter, P.mass (w ++ [a]) := by
   by_cases h : P.Live w
   · rw [mass, ite_eq_left h]
     refine (P.growth (P.live_pos h)).trans (Finset.sum_le_sum fun a _ => ?_)
@@ -154,12 +161,12 @@ theorem mass_growth (w : Word) :
     exact Finset.sum_nonneg fun _ _ => P.mass_nonneg _
 
 private theorem total_lower (n : ℕ) :
-    rho ^ n * P.budget [] ≤ ∑ x : Fin n → Letter, P.mass (List.ofFn x) := by
+    rate ^ n * P.budget [] ≤ ∑ x : Fin n → Letter, P.mass (List.ofFn x) := by
   induction n with
   | zero => simp [mass]
   | succ n ih =>
     rw [pow_succ', mul_assoc]
-    refine (mul_le_mul_of_nonneg_left ih rho_pos.le).trans ?_
+    refine (mul_le_mul_of_nonneg_left ih rate_pos.le).trans ?_
     rw [Finset.mul_sum]
     refine (Finset.sum_le_sum fun x _ => P.mass_growth (List.ofFn x)).trans ?_
     rw [Finset.sum_comm, ← Fintype.sum_prod_type']
@@ -170,7 +177,7 @@ private theorem total_lower (n : ℕ) :
     simp [Fin.snocEquiv, List.concat_eq_append]
 
 include P in
-theorem lower_bound (n : ℕ) : rho ^ n ≤ (count n : ℚ) := by
+theorem lower_bound (n : ℕ) : rate ^ n ≤ (count n : ℚ) := by
   classical
   apply le_of_mul_le_mul_right _ P.start
   refine (P.total_lower n).trans ?_

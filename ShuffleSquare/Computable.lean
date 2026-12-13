@@ -145,8 +145,8 @@ private theorem positive_rec : PrimrecPred (fun w => 0 < h.potential.score w) :=
   rw [Potential.score, sub_pos, hb, heq, div_lt_iff₀ ht]
   norm_cast
 
-private theorem choose_rec : Primrec h.potential.choose := by
-  unfold Potential.choose
+private theorem choose_rec : Primrec (Greedy.choose h.potential.score) := by
+  unfold Greedy.choose
   generalize List.finRange 5 = l
   induction l with
   | nil => exact const 0
@@ -158,13 +158,13 @@ private theorem choose_rec : Primrec h.potential.choose := by
 /-- For every valid finite table, the letter at index n of the constructed
 word is a primitive recursive function of n. -/
 public theorem Table.Valid.primitive : Primrec h.potential.stream := by
-  have hp : Primrec h.potential.initial := by
+  have hp : Primrec (Greedy.initial h.potential.score) := by
     have step := list_concat.comp Primrec.id (choose_rec h)
-    refine (nat_rec₁ [] (f := fun _ w => w ++ [h.potential.choose w])
+    refine (nat_rec₁ [] (f := fun _ w => w ++ [Greedy.choose h.potential.score w])
       (step.comp₂ .right)).of_eq fun n => ?_
     induction n with
     | zero => rfl
-    | succ n ih => simp only [ih, Potential.initial]
+    | succ n ih => simp only [ih, Greedy.initial]
   exact (choose_rec h).comp hp
 
 end ShuffleSquare

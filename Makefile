@@ -5,7 +5,7 @@ BUILD := build
 N ?= 48
 
 .DELETE_ON_ERROR:
-.PHONY: all check example test certificate lean paper
+.PHONY: all check example polynomial test certificate lean paper
 all: check test paper lean
 
 $(BUILD):
@@ -28,8 +28,12 @@ check: $(BUILD)/proof.bin $(BUILD)/verify_five
 example: $(BUILD)/proof.bin
 	$(PYTHON) code/prefix.py $(N)
 
+polynomial: N = 14
+polynomial: $(BUILD)/proof.bin
+	$(PYTHON) code/polynomial.py $(N)
+
 test: $(BUILD)/proof.bin
-	$(PYTHON) code/test_prefix.py -v
+	$(PYTHON) -m unittest discover -s code -v
 
 certificate: $(BUILD)/packed.bin
 $(BUILD)/packed.bin: code/pack.py $(BUILD)/short.table $(BUILD)/proof.bin

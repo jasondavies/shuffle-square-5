@@ -19,11 +19,11 @@ def cost (T : Table S) (s : S) (a : Letter) (q : Word) : ℚ :=
   phi q * T.after s a (view q)
 
 theorem Valid.outer_cost (h : T.Valid) (s : S) :
-    rho * T.value s [] ≤ ∑ a, (T.cost s a [] - T.cost s a [a]) := by
-  have hh : 707 * (T.weight s .empty : ℚ) + 100 * (∑ a, (T.after s a (.one a) : ℚ)) ≤
-        200 * ∑ a, (T.after s a .empty : ℚ) := by exact_mod_cast h.outer s
+    rate * T.value s [] ≤ ∑ a, (T.cost s a [] - T.cost s a [a]) := by
+  have hh : 3537 * (T.weight s .empty : ℚ) + 500 * (∑ a, (T.after s a (.one a) : ℚ)) ≤
+        1000 * ∑ a, (T.after s a .empty : ℚ) := by exact_mod_cast h.outer s
   simp only [cost, value, phi_one, show phi [] = 1 from rfl, view, one_mul, Finset.sum_sub_distrib,
-    ← Finset.mul_sum, rho]
+    ← Finset.mul_sum, rate]
   linarith
 
 theorem Valid.inner_cost (h : T.Valid) (s : S) (b : Letter) (t : Word) :
@@ -104,7 +104,7 @@ def Valid.potential (h : T.Valid) : Potential where
     rfl
 
 theorem Valid.conclusion (h : T.Valid) :
-    (∀ n : ℕ, (707 / 200 : ℚ) ^ n ≤ (count n : ℚ)) ∧ (∃ f, Avoids f) :=
+    (∀ n : ℕ, (3537 / 1000 : ℚ) ^ n ≤ (count n : ℚ)) ∧ (∃ f, Avoids f) :=
   ⟨h.potential.lower_bound, h.potential.stream, h.potential.avoids⟩
 
 end ShuffleSquare.Table

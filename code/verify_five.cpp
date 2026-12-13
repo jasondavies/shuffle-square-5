@@ -178,15 +178,15 @@ Num after_pop(int h,const Descriptor &d,const Move &e) {
 
 void verify() {
     // Each side has at most six terms, each a 32-bit unsigned entry
-    // times a coefficient at most 800. Every intermediate fits in 64 bits.
+    // times a coefficient at most 3537. Every intermediate fits in 64 bits.
     Num first=UINT64_MAX, second=UINT64_MAX, rows=0;
     for (int s=0; s<int(T.size()); ++s) {
-        Num income=0,charge=707ULL*v[s];
+        Num income=0,charge=3537ULL*v[s];
         for (int c=0; c<5; ++c) {
             const Move &e=T[s][c];
             if (e.target<0) continue;
-            income+=200ULL*v[e.target];
-            charge+=100ULL*layers[1].at(e.target,e.p[c]);
+            income+=1000ULL*v[e.target];
+            charge+=500ULL*layers[1].at(e.target,e.p[c]);
         }
         if (income<charge)
             throw runtime_error("outer inequality, s="+to_string(s));
@@ -219,7 +219,7 @@ void verify() {
     }
     cout << "Outer inequalities: " << T.size() << " minimum slack " << first << '\n'
          << "Queue inequalities: " << rows << " minimum slack " << second << '\n'
-         << "Verified for rho = 707/200\n";
+         << "Verified for growth 3537/1000 and queue rate 707/200\n";
 }
 
 int main(int argc, char **argv) {

@@ -1,6 +1,7 @@
 module
 
 public import ShuffleSquare.Computable
+public import ShuffleSquare.Generations.Safety
 public import ShuffleSquare.Certificate
 public import ShuffleSquare.Packed.Sound
 public import Mathlib.Data.List.FinRange
@@ -16,8 +17,8 @@ theorem valid_table : ∃ T : Table Packed.State, T.Valid := by
   obtain ⟨w, h⟩ := Packed.exists_checked
   exact ⟨Packed.table w, Packed.valid h⟩
 
-/-- Every length admits at least `(707/200)^n` shuffle-square-free words on five letters. -/
-theorem count_lower_bound (n : ℕ) : (707 / 200 : ℚ) ^ n ≤ (count n : ℚ) := by
+/-- Every length admits at least `(3537/1000)^n` shuffle-square-free words on five letters. -/
+theorem count_lower_bound (n : ℕ) : (3537 / 1000 : ℚ) ^ n ≤ (count n : ℚ) := by
   obtain ⟨_, h⟩ := valid_table
   exact h.conclusion.1 n
 
@@ -30,6 +31,14 @@ theorem five_avoidable : ∃ f : ℕ → Fin 5, Avoids f := by
 theorem primitive_avoidable : ∃ f : ℕ → Fin 5, Primrec f ∧ Avoids f := by
   obtain ⟨_, h⟩ := valid_table
   exact ⟨h.potential.stream, h.primitive, h.potential.avoids⟩
+
+/-- The second rule in the manuscript, with periodic queue replacements.
+The automaton implementation and bit complexity are described in Section 6. -/
+theorem generation_rule :
+    ∃ (T : Table Packed.State) (h : T.Valid),
+      Avoids (Greedy.stream (Generations.score h.potential)) := by
+  obtain ⟨T, h⟩ := valid_table
+  exact ⟨T, h, Generations.avoids h⟩
 
 private theorem partition_shuffle {n : ℕ} (xs : List (Fin n)) (color : Fin n → Bool)
     (letter : Fin n → Letter) :
