@@ -1,3 +1,4 @@
+\pdfoutput=1
 \pdfinfoomitdate=1
 \pdftrailerid{}
 \documentclass[11pt]{article}
@@ -7,7 +8,12 @@
 \usepackage{amsmath,amssymb,amsthm,mathtools,booktabs,microtype}
 \usepackage{xcolor}
 \definecolor{ink}{HTML}{164F73}
-\usepackage[colorlinks,allcolors=ink,pdftitle={Shuffle Squares Are 5-Avoidable}]{hyperref}
+\usepackage[colorlinks,allcolors=ink]{hyperref}
+\hypersetup{
+  pdftitle={Shuffle Squares Are 5-Avoidable},
+  pdfauthor={Jason Davies},
+  pdfkeywords={combinatorics on words, shuffle squares, pattern avoidance, Lean 4}
+}
 
 \newtheorem{theorem}{Theorem}
 \newtheorem{corollary}[theorem]{Corollary}
@@ -22,504 +28,514 @@
 \newcommand{\arxiv}[1]{\href{https://arxiv.org/abs/#1}{arXiv\thinspace\nolinkurl{#1}}}
 \setlength{\emergencystretch}{1em}
 \raggedbottom
+
+\title{Shuffle Squares Are 5-Avoidable}
+\author{Jason Davies\thanks{\href{mailto:jason@jasondavies.com}{\nolinkurl{jason@jasondavies.com}}}}
+\date{December 13, 2026}
+
 \begin{document}
-\begin{center}
-  {\LARGE\bfseries Shuffle Squares Are 5-Avoidable\par}
-\end{center}
+\maketitle
 
 \begin{abstract}
-A shuffle square is a nonempty interleaving of two copies of the same word.
+A shuffle square is an interleaving of two copies of a nonempty word.
 We prove that at least $3.537^n$ words of length $n$ on five letters
-have no shuffle square as a factor. We give deterministic polynomial-time algorithms to
-construct the first $n$ letters of an infinite such word and to index
-a family of $\lceil 3.537^n\rceil$ such words of length $n$.
-We give each prefix a budget and charge it for every unfinished shuffle of a
-suffix. A gap between the growth of budgets and the growth of charges lets
-us periodically replace a queue of unmatched letters by a weighted family
-of queues. This makes the score computable by finite automata of polynomial
-size. The proof uses elementary counting and a computer-checked certificate
-of integer inequalities.
+avoid shuffle squares as factors. We give deterministic polynomial-time
+algorithms to select a word by index from a family of
+$\lceil 3.537^n\rceil$ such words and to recover its index.
+As $n$ varies, index zero gives the successive prefixes of a single
+infinite shuffle-square-free word. The proof combines elementary
+counting with a finite certificate of integer inequalities verified in Lean~4.
 \end{abstract}
 
 \section{The result}
 
-A \emph{factor} is a contiguous block of letters. In a \emph{shuffle
-square}, the positions can be partitioned into two sets that spell the
-same nonempty word when read from left to right. For example, in
-$\mathbf{01}0\mathbf{2}12$ positions $1,2,4$ and $3,5,6$ both spell $012$.
-Call a word \emph{free} if none of its factors is a shuffle square.
+In $\mathbf{01}0\mathbf{2}12$, the positions $1,2,4$ and $3,5,6$ both
+spell $012$. A word is a \emph{shuffle square} if its positions can be
+partitioned in this way into two subsequences spelling the same nonempty
+word. Call a word \emph{free} if none of its factors (contiguous blocks)
+is a shuffle square.
 
-Guégan and Ochem~\cite{GO} proved that shuffle squares are avoidable on
-seven letters. Bulteau, Jugé and Vialette~\cite[Theorem~1]{BJV} proved
-that at least $4.56^n$ words of length $n$ on six letters are free.
-We address the five-letter case of the question listed by Amarilli~\cite{A}.
+Guégan and Ochem~\cite{GO} proved that an infinite free word exists on
+seven letters. Bulteau, Jugé and Vialette~\cite[Theorem~1 and \S5]{BJV}
+proved that at least $4.56^n$ words of length $n$ on six letters are
+free and asked which alphabet sizes admit a polynomial-time construction.
+We settle the five-letter case of the avoidance problem listed by
+Amarilli~\cite{A}. The construction works on every alphabet of size at
+least five.
 
 \begin{theorem}\label{thm:main}
-Let $\A=\{0,1,2,3,4\}$ and let $N_n$ count the free words in $\A^n$.
+Let $\A=\{0,1,2,3,4\}$, and let $N_n$ count the free words in $\A^n$.
 For every integer $n\ge 0$,
 \[
-                 N_n\ \ge\ \lambda^n,\qquad \lambda=\frac{3537}{1000}=3.537 .
+                 N_n\ge\lambda^n,\qquad \lambda=\frac{3537}{1000}=3.537 .
 \]
 There is an infinite free word over $\A$ whose first $n$ letters can be
 computed deterministically in time polynomial in $n$.
 \end{theorem}
 
-An ordinary square has a specified second half once its first half is known.
-In a shuffle the two copies can move ahead at different times. We follow
-the unmatched letters of the leading copy in a queue, as in the recognition
-algorithm of Buss and Soltys~\cite{BS}. We combine this with suffix weights
-of the kind used by Rosenfeld~\cite{R} for ordinary squares. The key is to
-weight each unfinished queue \emph{in the current suffix state}. A single
-inequality then bounds the cost of advancing that queue by one letter,
-however long it has become.
+\paragraph{Idea of the proof.}
+Keep the unmatched letters of the leading copy in a queue, as in
+Buss and Soltys~\cite{BS}. We combine this idea with the suffix weights
+used by Rosenfeld~\cite{R} for ordinary squares. Each prefix has a budget
+determined by its suffix state. Each unfinished shuffle incurs a charge
+that depends on both its queue and that same state. Completing a shuffle
+costs the entire budget. We keep a prefix only if its score, the budget
+minus all charges, is positive.
+
+Summed over the five extensions of a prefix, the budgets left after
+starting new queues grow by a factor of at least $3.537$. The total
+charge for the successors of any old queue grows by a factor of at most
+$3.535$. Comparing these rates gives the count. The strict gap lets us
+periodically forget part of each queue and thereby represent all the
+histories by weighted automata of polynomial size.
 
 \section{The score of a prefix}\label{sec:score}
 
-Write $\eps$ for the empty word. Keep a multiset $\Q(w)$ of queues after
-reading $w$, initially $\Q(\eps)=\varnothing$. The front of a queue is on
-the left. To form $\Q(wa)$, start with one copy of the one-letter queue $a$.
-For each occurrence of a nonempty queue $q$ in $\Q(w)$, insert $qa$
-(a push). If $q=at$, also insert $t$ (a pop). An empty queue records a
-completion and has no successors. For example, on the input $010212$
-one sequence of queues is
+Write $\eps$ for the empty word. A \emph{history} starts at any position
+by putting its letter in a queue. At each subsequent letter $a$ we may
+push $a$ onto the back, or pop the front letter if it equals $a$.
+The history ends as soon as its queue is empty. In the following
+history the bold letters are pushes.
 \[
-               0,\quad 01,\quad 1,\quad 12,\quad 2,\quad \eps.
+\begin{array}{r@{\qquad}cccccc}
+ \text{Input} & \mathbf{0} & \mathbf{1} & 0 & \mathbf{2} & 1 & 2\\
+ \text{Queue after the move} & 0 & 01 & 1 & 12 & 2 & \eps
+\end{array}
 \]
+Let $\Q(w)$ be the multiset of queues after reading $w$, one per history
+still active or ending at the last letter. Thus $\Q(\eps)=\varnothing$.
+To form $\Q(wa)$, start with the one-letter queue $a$. For each nonempty
+$q\in\Q(w)$ add $qa$ and, if $q=at$, also add $t$.
 
 \begin{lemma}\label{lem:return}
 If a suffix of $w$ is a shuffle square, then $\eps\in\Q(w)$.
 \end{lemma}
 \begin{proof}
-Fix a partition of the suffix into the two copies. Take the last cut
-strictly before its end at which equally many letters of both copies
-have been read. We can always cut before the first letter. From the
-chosen cut one copy leads strictly until the end. Start a queue with its first remaining
-letter, push each subsequent letter of this copy, and pop on each
-letter of the other copy. Each pop is legal since the copies agree
-in order and had identical prefixes at the cut. The last pop empties
-the queue.
+Fix a partition of the suffix into two copies. Take the last cut strictly
+before the end at which the two copies have contributed equally many
+letters. The cut at the start is always a candidate. From the chosen
+cut one copy leads strictly until the end. Push its letters and pop on
+the others. The two remaining subsequences agree, so every pop is legal
+and the last one empties the queue.
 \end{proof}
 
-For each prefix $w$ let $V(w)$ be a budget. Let $C(w,q)\ge 0$ be the
-charge for one occurrence of queue $q$ at $w$. Require
+\paragraph{Budgets and charges.}
+Choose budgets $V(w)$ and charges $C(w,q)$ satisfying
 \[
-        0<V(\eps),\qquad V(w)\le V(\eps),\qquad C(w,\eps)=V(w).
+  0<V(\eps),\qquad 0\le V(w)\le V(\eps),\qquad
+  C(w,q)\ge0,\qquad C(w,\eps)=V(w).
 \]
-In particular, completing a shuffle costs the entire budget. Define
+A completed shuffle thus costs the entire budget. Subtracting one charge
+per history gives the \emph{score}
 \[
-                P(w)=V(w)-\sum_{q\in\Q(w)}C(w,q),
+                P(w)=V(w)-\sum_{q\in\Q(w)}C(w,q).
 \]
-counting multiplicities. Put $\rho=707/200=3.535<\lambda$. For every
-$w$ and every nonempty $q=bt$ with front letter $b$, require
+Put $\rho=707/200=3.535$. We require two inequalities, for every $w$
+and every nonempty queue $q=bt$ with front letter $b$.
 \begin{align}
  \sum_{a\in\A}\bigl(V(wa)-C(wa,a)\bigr)&\ \ge\ \lambda V(w),
    \label{eq:outer}\\
  \sum_{a\in\A} C(wa,qa)+C(wb,t)&\ \le\ \rho C(w,q).
    \label{eq:inner}
 \end{align}
-The first accounts for starting a queue at the new position. The second
-accounts for all pushes and the one possible pop of an existing queue.
+The first pays for starting a history at the new letter. The second
+bounds the cost of all five pushes and the one possible pop of an old queue.
 
 \begin{proposition}\label{prop:growth}
 These conditions give $N_n\ge\lambda^n$ and an infinite free word.
 \end{proposition}
 \begin{proof}
-If $P(w)>0$, no queue is empty. Summing~\eqref{eq:inner} over $\Q(w)$
-and subtracting the resulting costs from~\eqref{eq:outer}, using $\rho<\lambda$, gives
+If $P(w)>0$, no queue is empty. Sum~\eqref{eq:inner} over $\Q(w)$ and
+subtract the result from~\eqref{eq:outer} to obtain
 \begin{equation}\label{eq:growth}
-                  \sum_{a\in\A}P(wa)\ \ge\ \lambda P(w).
+ \sum_{a\in\A}P(wa)
+ \ \ge\ \lambda V(w)-\rho\bigl(V(w)-P(w)\bigr)
+ \ \ge\ \lambda P(w),
 \end{equation}
-Keep the empty word and, at every retained word, all children of positive
-score. By Lemma~\ref{lem:return} every retained word is free, since a
-forbidden factor would end at a prefix with nonpositive score.
-Omitting nonpositive children can only increase the sum in~\eqref{eq:growth}.
-Thus the scores at depth $n$ sum to at least $\lambda^n V(\eps)$ by induction.
-Each is at most $V(\eps)$, giving the count.
+since $\rho\le\lambda$. Start at $\eps$, which has score $V(\eps)$, and
+keep all children of positive score at each step. Every retained word is
+free by Lemma~\ref{lem:return}, since a forbidden factor would end at a
+prefix of nonpositive score.
 
-Every retained word has a retained child. Choosing the least such letter in the
-original alphabet at each step constructs an infinite free word.
+Discarding nonpositive children can only increase the sum in~\eqref{eq:growth}.
+Hence the scores at depth $n$ sum to at least $\lambda^n V(\eps)$.
+Each is at most $V(\eps)$, giving the count. Every retained word has a
+retained child, so choosing the least $a$ with $P(wa)>0$ at each step
+gives an infinite free word.
 \end{proof}
 
+\newpage
 \section{Finite inequalities for unbounded queues}\label{sec:finite}
 
-\paragraph{States and names.}
-Use a finite set of states with initial state $s_0$. At state $s$, each
-letter $a$ leads to a state $s_a$ and a permutation $\pi_a$ of $\A$.
-Letters here are in the current names. Start with the identity naming,
-and after reading $a$ apply $\pi_a$ to all names, including the letters of
-every queue. This just permutes the summation in~\eqref{eq:outer}
-and~\eqref{eq:inner}. Rejected letters can go to a sink of weight zero
-with identity transitions. We omit their zero contributions from sums.
+The queues in~\eqref{eq:inner} can be arbitrarily long. We separate
+the charge into a factor computed from the full queue and a table entry
+that depends on only a few of its letters.
 
-\paragraph{The full queue and its descriptor.}
-Let $e(q)$ be the number of adjacent equal pairs in $q$ and put
-\[
-       \phi(q)=2^{-|q|-e(q)}, \qquad \phi(\eps)=1.
-\]
-Both the length and $e(q)$ refer to the full queue. The extra discount
-for equal neighbors reflects a constraint on completion. Popping two
-equal letters consecutively would itself produce a shuffle square.
-The descriptor $\delta(q)$
-stores $h=\min\{|q|,12\}$. For $h\le 5$ it stores every letter. For
-$h\ge 6$ it stores the first three letters and the last, in that order.
-Use $\eps$ also for the empty descriptor. With a nonnegative integer
-table $F_s(d)$ put $v_s=F_s(\eps)$ and set, in the names at $w$,
-\[
-           V(w)=v_s,\qquad C(w,q)=\phi(q)F_s(\delta(q)).
-\]
-We require $0<v_{s_0}$ and $v_s\le v_{s_0}$ for every $s$.
+\paragraph{States and letter names.}
+A finite automaton starts in state $s_0$ with the original letter names.
+In state $s$ a letter with current name $a$ determines a new state $s_a$
+and a permutation $\pi_a$ of $\A$. After the move apply $\pi_a$ to
+all current names, including those in every queue. This lets us share
+states between prefixes that differ only by a renaming. It preserves
+matches and merely reorders the five summands in~\eqref{eq:outer}
+and the five pushes in~\eqref{eq:inner}.
 
-\paragraph{Updating a descriptor.}
-For any descriptor $d$ write $H_a(d)=F_{s_a}(\pi_a d)$, where $\pi_a$
-acts on the stored letters. For $q=bt$ let $d=\delta(q)$. A push of $a$
-determines $d^+_a=\delta(qa)$ before renaming. For a pop, form the following
-set $\D^-(d)$ of possible descriptors of $t$ before renaming.
+\paragraph{Charges.}
+Let $e(q)$ count adjacent equal pairs in $q$. The \emph{descriptor}
+$\delta(q)$ records the height $h=\min\{|q|,12\}$ and the following letters.
+\[
+\begin{array}{c@{\qquad}l}
+ h\le 5 & \text{all letters of }q,\\
+ h\ge 6 & \text{the first three letters and the last letter of }q.
+\end{array}
+\]
+Write $\eps$ also for the empty descriptor. For each state $s$ take
+a table of nonnegative integers $f_s(d)$ with $v_s=f_s(\eps)$,
+$v_{s_0}>0$ and $v_s\le v_{s_0}$. At a prefix $w$ in state $s$,
+writing $q$ in the current names, set
+\[
+ V(w)=v_s,\qquad C(w,q)=\phi(q) f_s(\delta(q)),\qquad
+ \phi(q)=2^{-|q|-e(q)}.
+\]
+In particular $C(w,\eps)=V(w)$. The extra discount for equal neighbors
+reflects a restriction on completion. Popping two equal letters in
+succession would itself produce a shuffle square.
+
+\paragraph{One move.}
+Fix $q=bt$ with descriptor $d$ and work in the current names, before
+renaming. A push of $a$ determines the new descriptor $d^+_a=\delta(qa)$.
+A pop may expose hidden letters. The possible descriptors $\delta(t)$
+form the following set $\D^-(d)$.
 \begin{itemize}
-\item If $1\le h\le 5$, just delete the first letter. In particular
-at height one the result is $\eps$.
-\item If $6\le h\le12$, the new height is $h-1$, with $12$ also
-possible when $h=12$. Keep the old second and third letters as the
-new first two, and keep the old last letter. Fill all other stored
-positions arbitrarily. There are two free positions at new height five
-and one at each larger height.
+\item If $h\le5$, delete the first letter. This gives $\eps$ at height one.
+\item If $h\ge6$, use height $h-1$, allowing also height $12$ if $h=12$.
+Keep the old second and third letters as the new first two, and keep
+the last letter. Fill the remaining stored positions arbitrarily.
 \end{itemize}
-In every case $\delta(t)\in\D^-(d)$. Only one pop is possible in a concrete
-queue, so a maximum over this set suffices.
+For example, $\mathtt{012340}$ and $\mathtt{012310}$ have the same
+descriptor. Popping $\mathtt{0}$ leaves $\mathtt{12340}$ and
+$\mathtt{12310}$, two of the $25$ possibilities. Each actual queue
+has only one pop, so we take the \emph{maximum} charge over the set.
 
-\paragraph{The integer tests.}
-Write $p_a=50$ if $a$ equals the last letter of $q$ and $p_a=100$
-otherwise. Write $r=800$ if the first two letters of $q$ exist and
-agree, and $r=400$ otherwise. These coefficients are determined by $d$.
-Indeed, $p_a=200\phi(qa)/\phi(q)$ and $r=200\phi(t)/\phi(q)$.
+Only the ends of the queue affect the change in $\phi$. Keeping the
+first three letters lets us see the first two even after a pop.
+The ratios, scaled by $200$, are
+\begin{align*}
+ p_a=200\,\frac{\phi(qa)}{\phi(q)}
+   &=\begin{cases}
+       50 & \text{if $a$ is the last letter of $q$,}\\
+       100 & \text{otherwise,}
+     \end{cases}
+ & r=200\,\frac{\phi(t)}{\phi(q)}
+   &=\begin{cases}
+       800 & \text{if $t$ starts with $b$,}\\
+       400 & \text{otherwise.}
+     \end{cases}
+\end{align*}
 
-At each state, and in the second line for each nonempty descriptor,
-test
+\paragraph{Integer tests.}
+Write $H_a(u)=f_{s_a}(\pi_a u)$, applying $\pi_a$ to the stored letters.
+At every state $s$, and in the second test for every nonempty descriptor
+$d$ with front letter $b$, check
 \begin{align}
     3537 v_s+500\sum_a H_a(\delta(a)) &\ \le\ 1000\sum_a v_{s_a},
        \label{eq:testOuter}\\
     \underbrace{\sum_a p_a H_a(d^+_a)+
        r\max_{u\in\D^-(d)} H_b(u)}_{\displaystyle R_s(d)}
-      &\ \le\ 707 F_s(d). \label{eq:testInner}
+      &\ \le\ 707 f_s(d). \label{eq:testInner}
 \end{align}
-Here $b$ is the front letter. Since $\phi(a)=1/2$, the first test gives~\eqref{eq:outer}.
-Multiplying the second by $\phi(q)/200$ gives~\eqref{eq:inner} for any queue
-length, since renaming preserves $\phi$.
+Since $\phi(a)=1/2$, test~\eqref{eq:testOuter} gives~\eqref{eq:outer}.
+Multiplying~\eqref{eq:testInner} by $\phi(q)/200$ gives~\eqref{eq:inner}
+for every $q$ with descriptor $d$, since renaming preserves $\phi$.
 
 \section{The certificate}\label{sec:cert}
 
-\paragraph{Choosing the states.}
-A shuffle square is minimal if it contains no shorter shuffle square.
-Take all minimal shuffle squares of length at most twelve. Normalize words
-by naming letters $0,1,\ldots$ in order of first appearance. The states
-are the normalized proper prefixes of these patterns, including the empty
-word $s_0$. Given $s$ and $a$, reject if a suffix of $sa$ normalizes to a
-pattern. Otherwise take the longest suffix normalizing to a state, and
-use this state for $s_a$. The normalizing permutation $\pi_a$ gives
-the remaining names to unused letters in increasing order of their old names.
+Any transition table and weights passing the tests of Section~\ref{sec:finite} suffice.
+We give one such choice.
 
-These states detect short squares. Dropping the last letter of a new
-pattern suffix gives a prefix already visible one step earlier.
-The proof works with \emph{any} transition table passing the integer tests.
+\paragraph{Suffix states.}
+A shuffle square is \emph{minimal} if it contains no shorter shuffle
+square. Take the minimal shuffle squares of length at most twelve as
+patterns. Normalize words by naming letters $0,1,\ldots$ in order of
+first appearance. The states are the normalized proper prefixes of the
+patterns, including $s_0=\eps$, together with a sink.
 
-\paragraph{Generating the weights.}
-Start with $v_s=M=10^9$ at each nonsink state,
-all nonempty entries zero and all sink entries permanently zero.
-A normalization simultaneously updates the nonsink budgets by
+If a suffix of $sa$ normalizes to a pattern, go to the sink, which
+loops on every letter. Use the identity permutation on these transitions.
+Otherwise take the longest suffix that normalizes to a state $s_a$.
+Its normalizing permutation $\pi_a$ assigns the remaining names to unused
+letters in increasing order of their old names. This detects every new
+pattern, since deleting its last letter leaves a prefix already visible
+as a suffix of the previous state.
+
+\paragraph{Computing the table.}
+Set $v_s=M=10^9$ at every nonsink state and all other entries to zero.
+Keep the sink at zero throughout. A normalization updates all nonsink
+budgets simultaneously by
 \[
-       v_s\gets\left\lfloor M\,\frac{B_s}{B_{s_0}}\right\rfloor,
-       \qquad B_s=2\sum_a v_{s_a}-\sum_a H_a(\delta(a)).
+ v_s\gets\left\lfloor M\,\frac{B_s}{B_{s_0}}\right\rfloor,
+ \qquad B_s=2\sum_a v_{s_a}-\sum_a H_a(\delta(a)).
 \]
-First normalize 50 times. Then repeat the following step 220 times.
-Visit heights $1,\ldots,12$ in that order. At each height simultaneously
-replace the entries of that height at nonsink states by
+Normalize 50 times, then make 220 sweeps through heights $1,\ldots,12$
+in increasing order, normalizing once after each sweep. At each height
+simultaneously update all nonsink entries of that height by
 \[
-              F_s(d)\gets\left\lfloor\frac{50R_s(d)}{35345}\right\rfloor+100,
+ f_s(d)\gets\left\lfloor\frac{50 R_s(d)}{35345}\right\rfloor+100,
 \]
-using the latest available values at the other heights.
-Normalize once after each full sweep. Here $35345/50=706.9$ is slightly
-below $707$, leaving slack for rounding. Only the final inequalities matter.
+using the latest values at other heights. The divisor $35345/50=706.9$
+leaves room for rounding in~\eqref{eq:testInner}. Only the final tests
+matter.
 
-\paragraph{Verification.}
-Enumerating roots up to renaming of lengths one to six, interleaving two
-copies in every possible way and discarding nonminimal results gives 469
-patterns and 1,394 nonsink states. All descriptors are tested at every
-such state, including unreachable combinations. There are
-$5+25+125+625+3125+7\cdot625=8280$ nonempty descriptors.
-The maximum budget is $v_{s_0}=10^9$. The table gives the following
-minimum differences between right and left sides.
+\paragraph{Checking the inequalities.}
+Interleaving two copies of each word of length one to six and keeping
+only minimal results gives $469$ patterns up to renaming and $1\,394$
+nonsink states. We test all $8\,280=\sum_{i=1}^5 5^i+7\cdot5^4$
+nonempty descriptors at each state. The largest budget is $v_{s_0}=10^9$.
+The table gives the least slack (right side minus left side) over nonsink states.
 \begin{center}
-\begin{tabular}{lrr}
+\begin{tabular}{@{}lrr@{}}
 \toprule
 Test & Instances & Minimum slack\\
 \midrule
-\eqref{eq:testOuter} (state) & $1\,394$ & $49\,343\,297$\\
-\eqref{eq:testInner} (state and queue) & $11\,542\,320$ & $506\,542$\\
+\eqref{eq:testOuter} State & $1\,394$ & $49\,343\,297$\\
+\eqref{eq:testInner} State and descriptor & $11\,542\,320$ & $506\,542$\\
 \bottomrule
 \end{tabular}
 \end{center}
-For instance, the five first letters all give the same normalized state
-$\mathtt{0}$, with budget $727\,928\,286$ and a single queue named
-$\mathtt{0}$ of table weight $40\,919\,844$. Hence the sum of their scores is
+For example, every first letter gives state $\mathtt{0}$ and queue
+$\mathtt{0}$ after renaming. The five scores sum to
 \[
-     5\bigl(727\,928\,286-\tfrac12\cdot40\,919\,844\bigr)
+    5\bigl(727\,928\,286-\tfrac12\cdot40\,919\,844\bigr)
        =3\,537\,341\,820>\lambda V(\eps).
 \]
-The sink satisfies both inequalities with equality. Thus the hypotheses of
-Proposition~\ref{prop:growth} hold. This proves the counting assertion of
-Theorem~\ref{thm:main}.
-Taking the least letter of positive score gives the prefix
-\[
-             \mathtt{010201030102012310340103010201030401031201210213}.
-\]
-In fact, the letter at index $n$ is a primitive recursive function of $n$.
-Each step starts one history and gives each old history at most two successors,
-so there are at most $2^n-1$ histories at length $n$. All charge denominators
-then divide $4^n$. Thus the rule uses only finite tables, integer arithmetic
-and bounded loops on lists of words.
+At the sink both tests hold with equality.
+Proposition~\ref{prop:growth} now proves the count in Theorem~\ref{thm:main}.
 
-\paragraph{Reproduction and formal verification.}
-Run \code{python3 code/reproduce_five.py} in the companion repository.
-An independent C++ verifier rebuilds the states and checks the integers
-directly. Each side has at most six terms, each a 32-bit unsigned entry
-times a coefficient at most 3537, so 64-bit unsigned arithmetic suffices.
+\paragraph{Code and Lean proof.}
+See \url{https://github.com/jasondavies/shuffle-square-5}.
 
-The Lean~4 proof starts from the definition of a shuffle. To check many
-inequalities at once, we pack weights as base-$2^{44}$ digits of natural
-numbers. We prove that the digit operations implement the queue transitions
-and that carries cannot invalidate the comparisons. The data reader supplies
-only numerals. Lean's kernel verifies every batch by reduction
-(\code{decide +kernel}). Run \code{make lean} to build the proof and
-list the axiom dependencies. Lean checks the count, both letter-selection
-rules, the automaton recurrence, the vertex bound and the integer scaling
-below. Section~\ref{sec:poly} gives the running-time argument.
+Run \code{python3 code/reproduce_five.py} to generate the table and check
+it with an independent C++ verifier. Each side has at most six terms
+with 32-bit entries and coefficients at most $3537$, so 64-bit arithmetic
+suffices.
+
+Run \code{lake exe cache get} and \code{make lean} to build the proof
+and list its axioms. We pack entries as base-$2^{44}$ digits and prove
+in Lean that carries cannot affect comparisons. The reader supplies only
+numerals. Lean~4 checks each batch by kernel reduction (\code{decide +kernel})
+and verifies the count, both construction rules, the automaton recurrence
+and vertex bound, integer scaling and the decoding identity.
+Section~\ref{sec:poly} gives the running-time argument.
 
 \section{Periodic replacement of queues}\label{sec:reset}
 
-The direct rule may have to keep exponentially many queues. We will
-periodically forget most of a queue while retaining enough weight on the
-true history to exclude every shuffle square. The gap $\lambda>\rho$
-pays for this loss. Put
+The direct rule of Proposition~\ref{prop:growth} is primitive recursive.
+At length $n$ there are at most $2^n-1$ histories, since each step starts
+one and gives each old history at most two successors. Queue lengths are
+at most $n$ and charge denominators divide $4^n$, so bounded loops and
+integer arithmetic suffice.
+
+To get polynomial time we periodically replace a queue by a family of
+queues. This gives less weight to the original history, which might
+complete a shuffle square. To compensate, we multiply its weight at
+each move by $\beta=\lambda/\rho$, the factor allowed by~\eqref{eq:inner}.
+We stagger the replacements over $K$ copies, where
 \[
-        \beta=\frac{\lambda}{\rho}=\frac{3537}{3535},
-        \qquad K=1500,\qquad \beta^{2K}>5 .
+       \beta=\frac{3537}{3535},\qquad K=1500,\qquad
+       \beta^{2K}\ge\left(\frac{747}{707}\right)^{30}>5 .
 \]
-For the last inequality, Bernoulli's inequality gives
-$\beta^{3000}\ge(747/707)^{30}>5$.
+The first inequality follows from Bernoulli's inequality applied to $\beta^{100}$.
 
 \paragraph{Generations.}
-Work with the original letter names, converting them to the current names
-when computing a charge. Split a nonempty queue into two words $xy$.
-The current generation $x$ is nonempty. A push appends to $y$, the next
-generation. A pop removes the first letter of $x$. When the last letter
-of $x$ is popped, promote $y$ to the current generation and start a new
-empty back part. If $y$ is empty the history terminates. For example,
-the history in Section~\ref{sec:score} splits the input as
-$\mathtt{0}\mid\mathtt{10}\mid\mathtt{21}\mid\mathtt{2}$, with successive
-current generations $\mathtt{0},\mathtt{1},\mathtt{2}$.
+Use the original letter names until computing charges. Split a nonempty
+queue as $xy$. At the start of a generation $x$ is the whole queue and $y=\eps$.
+Pushes append to $y$ and pops remove letters from the front of $x$.
+When $x$ runs out, promote $y$ by setting $(x,y)\gets(y,\eps)$.
+An empty promotion ends the history. In the example of
+Section~\ref{sec:score}, the input splits as $0\mid10\mid21\mid2$.
+After the initial push the three blocks exhaust $0$, $1$ and $2$ in turn.
 
-\paragraph{The modified score.}
-At each position start $K$ copies of the one-letter queue, each of mass
-$1/K$, one for each phase $c\in\{0,\ldots,K-1\}$. Multiply the mass by
-$\beta$ at every subsequent push or pop. If both operations are possible,
-each successor receives this multiplied mass. At each promotion advance
-the phase by one modulo $K$. Whenever it becomes zero, perform the
-following replacement.
-
-Define the \emph{profile} of a word $q$ to be
+\paragraph{Phases.}
+At each position start a one-letter queue of mass $1/K$ in each
+phase $c=0,\ldots,K-1$. At every subsequent move each successor receives
+$\beta$ times the current mass. At every promotion advance the phase by
+one modulo $K$. Define the \emph{profile} of a queue by
 \[
-                     \sigma(q)=(|q|,\delta(q),e(q)).
+                        \sigma(q)=(|q|,\delta(q),e(q)).
 \]
-Replace the promoted word $y$ of mass $m$ by every $z$ with
-$\sigma(z)=\sigma(y)$, each of mass $m/5^{|y|}$. For example,
-$\mathtt{012340}$ and $\mathtt{012310}$ have the same profile. The
-replacement includes the original word and does not increase total mass.
-It also works for $y=\eps$, which stays empty.
-
-Write $\widetilde P(w)$ for $V(w)$ minus the sum of charges $C(w,q)$
-multiplied by their respective masses in this process.
+If the new phase is zero, replace the promoted word $y$ of mass $m$
+by all $z$ with $\sigma(z)=\sigma(y)$, each of mass $m/5^{|y|}$. For example,
+$\mathtt{012340}$ and $\mathtt{012310}$ from Section~\ref{sec:finite}
+have the same profile. There are at most $5^{|y|}$ choices, including
+$y$ itself. If $y=\eps$, it stays empty.
+Let $\widetilde P(w)$ be the score obtained by weighting each charge
+$C(w,q)$ by the mass of its history.
 
 \begin{lemma}\label{lem:replacement}
-For every $w$,
-$\sum_a\widetilde P(wa)\ge\lambda\widetilde P(w)$.
+For every $w$, $\sum_a\widetilde P(wa)\ge\lambda\widetilde P(w)$.
 If a suffix of $w$ is a shuffle square, then $\widetilde P(w)\le0$.
 \end{lemma}
 \begin{proof}
-All words of a given profile cost the same at a fixed prefix. Thus a
-replacement cannot increase the charge at the instant it occurs. By
-\eqref{eq:inner}, the total charge of all successors of one history,
-summed over the five letters, is at most $\beta\rho=\lambda$ times
-its charge. Empty queues have no successors. The new histories at each
-child have total mass one. Subtracting these bounds as in
-Proposition~\ref{prop:growth} proves the first assertion.
+At a fixed prefix all queues of a given profile cost the same.
+A replacement therefore cannot increase the total charge. By~\eqref{eq:inner}
+the successors of each history across all five letters cost at most
+$\beta\rho=\lambda$ times its charge. Empty queues have no successors.
+The new histories at each child have total mass one, so subtracting as
+in~\eqref{eq:growth} proves the first assertion.
 
-For the second, take the actual queue history from Lemma~\ref{lem:return}.
-Suppose it has $p$ pushes, counting its initial letter, and $p$ pops.
-Follow it from each starting phase, always retaining the original word at
-a replacement. Let $b_c$ be the sum of the lengths replaced on that path
-from phase $c$. At any promotion exactly one of these paths replaces its
-queue. Every letter pushed after the initial letter belongs to precisely
-one promoted generation. Thus $\sum_c b_c=p-1$.
-The total mass reaching the empty queue along these paths is at least
+Now follow the history of Lemma~\ref{lem:return} from each starting phase
+$c$, always choosing the original word at a replacement. Let $m_c$ be
+its final mass. Suppose the history has $p$ pushes, including the initial
+letter, and $p$ pops. The phases advance together, so at each promotion
+exactly one of the $K$ paths replaces its queue. Every letter pushed
+after the first belongs to exactly one promoted generation. Thus in the
+\emph{product} of the masses each of these $p-1$ letters costs a factor
+of $1/5$ just once. Each path gains a factor $\beta$ on $2p-1$ moves.
+By the arithmetic--geometric mean inequality,
 \[
- \frac1K\sum_{c=0}^{K-1}\beta^{2p-1}5^{-b_c}
- \ \ge\ \beta^{2p-1}5^{-(p-1)/K}\ \ge\ 1 ,
+ \left(\sum_c m_c\right)^K\ge\prod_c(Km_c)
+ =\frac{\beta^{K(2p-1)}}{5^{p-1}}
+ =\beta^K\left(\frac{\beta^{2K}}{5}\right)^{p-1}\ge1.
 \]
-by the arithmetic--geometric mean inequality and $\beta^{2K}>5$.
-Each unit of this mass costs $V(w)$.
+These paths end at $\eps$, so their combined charge is at least $V(w)$.
 \end{proof}
 
-Starting at $\eps$, choose the least letter giving positive modified
-score. Lemma~\ref{lem:replacement} makes the rule total and its infinite
-word free. It begins $\mathtt{010201030102012310340201}$.
+Choosing the least letter of positive modified score gives an infinite
+free word. The two rules first differ at position $22$.
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+ Direct & \texttt{010201030102012310340103010201030401031201210213}\\
+ Modified & \texttt{010201030102012310340201}
+\end{tabular}
+\end{center}
 
 \section{Deterministic polynomial time}\label{sec:poly}
 
-We evaluate $\widetilde P(w)$ for $w=w_1\cdots w_n$ using acyclic weighted
-automata. The mass $A(x)$ of a word $x$ is the sum over paths spelling
-$x$ of the product of the initial, edge and terminal weights along the path.
-All weights are nonnegative. Write $[x]$ for a unit mass at $x$. To add
-automata take their disjoint union, combining the starting choices.
+To evaluate $\widetilde P(w)$ for $w=w_1\cdots w_n$, group histories by
+the start of their last generation. At cut $t$, just after $w_t$, let
+$A_{t,c}(x)$ be the mass starting a generation $x$ in phase $c$, with
+$x=\eps$ for completions. Represent each $A_{t,c}$ by an acyclic weighted
+automaton. A path contributes the product of its initial, edge and terminal
+weights to the mass of the word it spells. All weights are nonnegative.
+Write $[x]$ for unit mass at $x$.
 
 \paragraph{One complete generation.}
-At a cut $j$, just after reading $w_j$, suppose an automaton $A$ gives
-the masses of current generations $x$ with empty back part. Fix
-a later cut $t$ and the block $u=w_{j+1}\cdots w_t$. We want the
-distribution of the next generation $y$ when the last letter of $x$
-is popped exactly at $t$. In other words, $u$ interleaves $x$ and $y$,
-with its last position assigned to $x$. Call this transformation $F(A,u)$,
-before multiplying by $\beta^{|u|}$. For instance,
-\[
-   F([\mathtt{02}],\mathtt{0102}) = [\mathtt{10}] + [\mathtt{01}].
-\]
-The first or third position can supply the pop of $\mathtt{0}$, and the
-last must supply the pop of $\mathtt{2}$.
+To exhaust $x$ on the last letter of a block $u$, split $u$ into
+$x$ (pops) and $y$ (pushes) with the last letter assigned to $x$.
+Given an automaton $A$, form $F(A,u)$ by adding mass $A(x)$ to $y$
+for each such interleaving, leaving $\beta^{|u|}$ aside. For example,
+$F([\mathtt{02}],\mathtt{0102})=[\mathtt{10}]+[\mathtt{01}]$,
+since the first or third letter can supply the pop of $\mathtt{0}$.
 
-For each vertex $v$ of $A$ and nonempty suffix $s$ of $u$, construct
-a vertex $F(v,s)$ for the outputs starting at $v$. For one letter $a$,
-$F(v,a)$ emits only $\eps$ with mass $A_v(a)$, the weight assigned to
-$a$ from $v$. For $r\ne\eps$ take
+For each vertex $v$ of $A$ and nonempty suffix $s$ of $u$, construct one
+output vertex $F(v,s)$. Write $A_v(a)$ for the mass of $a$ starting at
+$v$ with unit weight. For $r\ne\eps$ use
 \[
-             F(v,ar)=a\,F(v,r)+
-                  \sum_{v\xrightarrow{a,d}v'}d\,F(v',r).
+ F(v,a)=A_v(a)[\eps],\qquad
+ F(v,ar)=a\,F(v,r)+\sum_{v\xrightarrow{a,d}v'}d\,F(v',r).
 \]
-The first term prepends $a$ to the output. The second takes an edge
-of weight $d$ to consume $a$ from $x$. The recursion counts each choice
-of push and pop positions once per input path, and forces the final pop.
-Form each weighted sum by adding terminal weights and copying outgoing
-edges with the indicated multipliers, merging parallel edges. Share all
-successor vertices. This uses at most $|u|$ new vertices per input
-vertex. Multiply the result by $\beta^{|u|}$.
+A push prepends $a$ to the output. A pop follows a matching edge of
+weight $d$. The base case forces the last pop, so this counts each choice
+once per input path. Form the sums by adding terminal weights and copying
+outgoing edges with their multipliers, merging parallel edges and sharing
+successors. Use the initial weights of $A$ at the vertices $F(v,u)$.
 
 \paragraph{Combining cuts.}
-Let $A_{t,c}$ collect histories that start a generation at cut $t$
-in phase $c$, including completions at $t$ with empty queue.
-Write $R_0$ for replacement and let $R_c$ be the identity for $c\ne0$.
-Use phase indices modulo $K$. In increasing order of $t=1,\ldots,n$ form
+Let $\mathcal R_0$ perform replacement and let $\mathcal R_c$ be the identity for $c\ne0$.
+Each generation is a new start or has a unique preceding cut $j$, so
+with phases modulo $K$ we have
 \[
- A_{t,c}=\frac1K[w_t]+R_c\left(
+ A_{t,c}=\frac1K[w_t]+\mathcal R_c\left(
  \sum_{j=1}^{t-1}\beta^{t-j} F(A_{j,c-1}, w_{j+1}\cdots w_t)\right).
 \]
-The first term starts a new history. Every later generation has a unique
-previous boundary $j$. In particular an empty generation that ended at $j$
-cannot propagate to $t$, since $F$ requires a pop.
+Compute these rows in increasing order of $t$. An empty queue at $j$
+cannot contribute to a later row since $F$ requires a pop.
 
-There are $O(n^2)$ profiles. The profile of a concatenation follows from
-the two profiles, counting a possible equality across the join.
-Consequently a traversal of a weighted automaton with a profile as extra
-state computes the total mass $M_s$ at every profile $s$. Replacement
-needs only an automaton whose vertices are profiles. It starts at
-$\sigma(\eps)$, appends letters deterministically up to length $n$, and
-has terminal weight $M_s/5^h$ at a profile of length $h$.
-Let $r_c$ be the maximum number of vertices used for any $A_{t,c}$.
-Then $r_0=O(n^2)$, regardless of the sizes of the automata fed to $R_0$.
-For $1\le c<K$ the singleton and the at most $n$ blocks of length at most
-$n$ give
+The key is that replacement bounds the size of a row independently of
+earlier rows. There are $O(n^2)$ profiles, since only length and $e$
+grow. Two profiles determine the profile of a concatenation, including
+a possible equality across the join. Summing path weights by vertex
+and profile therefore gives the total mass $M_s$ at each profile $s$.
+For $\mathcal R_0$ start at $\sigma(\eps)$ and append letters deterministically
+up to length $n$ with unit edge weights. Use one vertex per profile $s$
+and terminal weight $M_s/5^\ell$ at length $\ell$.
+
+Let $r_c$ be the maximum row size in phase $c$, measured in vertices.
+Thus $r_0=O(n^2)$. For $c>0$ the singleton and at most $n$ blocks of
+length at most $n$ give, by disjoint union,
 \[
-                 r_c\le 2 + n^2 r_{c-1}.
+               r_c\le 2+n^2r_{c-1},\qquad r_c=O(n^{2c+2}).
 \]
-Thus $r_c=O(n^{2c+2})$, with at most five edges per ordered pair of
-vertices. Even the temporary sum fed to $R_0$ has at most $n^2r_{K-1}$
-vertices. The exponent is bounded independently of $n$.
+Even the temporary sum before $\mathcal R_0$ uses at most $n^2r_{K-1}$ vertices.
+There are at most five edges per ordered pair of vertices.
 
-\paragraph{An unfinished generation.}
-In each phase charge all of $A_{n,c}$, including $\eps$. For $j<n$,
-scan the remaining block from $A_{j,c}$, tracking a vertex and the profile
-of the pushed word $y$. A push updates the profile. A pop takes an edge
-with the given letter. Require a nonempty unconsumed tail $x'$ of the old
-generation. Compute its possible profiles and masses from the reached vertex
-by the same traversal. Charge $x'y$ using its profile and the factor
-$\beta^{n-j}$. The nonempty-tail condition excludes a history whose
-last pop of the current generation occurs at $n$, since that history
-already contributes to $A_{n,c+1}$. Each history is therefore counted
-exactly once at its last boundary.
-
-These traversals use only polynomially many entries. For example, at
-each position of the unfinished block, store one mass for each pair of
-a vertex and a pushed profile. Add the mass to the entry for a push,
-and add it times the edge weight to the appropriate entry for each
-possible pop. At the end, pair these masses with the profile totals for
-the nonempty tails.
+\paragraph{Unfinished generations.}
+Charge all of $A_{n,c}$, including $\eps$, in each phase. For $j<n$
+scan $w_{j+1}\cdots w_n$ from $A_{j,c}$, combining masses at each pair
+of a vertex and a profile of the pushed word $y$. A push updates that
+profile. A pop follows a matching edge and multiplies by its weight.
+From each reached vertex compute the profile totals of the
+\emph{nonempty} tails $x'$ by the same traversal as for $\mathcal R_0$.
+Multiply the two masses and charge $x'y$ using its profile and the
+factor $\beta^{n-j}$. The condition $x'\ne\eps$ ensures that the
+generation begun at $j$ is still current, so we count each history once.
 
 \paragraph{Bit complexity.}
-Scale masses at cut $t$ by $KD^t$, where $D=5\cdot3535$.
-A start has weight $D^t$ and each step multiplies by $B=D\beta=5\cdot3537$.
-At a replacement the $h$ promoted letters were pushed in that block, so
-$5^h$ divides the scaled mass. Write $W_{t,c}$ for the total scaled mass
-of $A_{t,c}$. Each step branches at most twice and replacement does not
-increase total mass. Thus by induction
+Scale masses at cut $t$ by $KD^t$, where $D=5\cdot3535$. A start has
+weight $D^t$ and each move multiplies by $B=D\beta=5\cdot3537$.
+At replacement all $\ell$ promoted letters were pushed in the preceding
+block, so $5^\ell$ divides the scaled mass. Each move branches at most
+twice and replacement cannot increase total mass. The total scaled mass
+$W_{t,c}$ of $A_{t,c}$ therefore satisfies, by induction,
 \[
-  W_{t,c}\le D^t+\sum_{j=1}^{t-1}(2B)^{t-j}W_{j,c-1}
-   \le (2B)^t\left(1+\sum_{j=0}^{t-1}2^j\right)=(4B)^t .
+ W_{t,c}\le D^t+\sum_{j=1}^{t-1}(2B)^{t-j}W_{j,c-1}
+ \le (2B)^t\left(1+\sum_{j=0}^{t-1}2^j\right)=(4B)^t .
 \]
-Retain only vertices and edges on paths of positive weight. All weights
-can be kept integral. The block recursion uses only additions and
-multiplications, and replacement uses edges of weight one and the exact
-division above. Any nonzero weight in the resulting graph is bounded by
-the weight of a path using it, hence by the total mass. Similarly the sum
-of path weights from any reachable vertex is at most the total mass. Fix a positive path to that vertex and append each continuation.
-Intermediate block computations increase this bound by at most $(2B)^n$.
+In the row recurrence, use $D^t$ and $B^{t-j}$ in place of $1/K$ and
+$\beta^{t-j}$. Apart from the exact division above we only add and multiply,
+so all weights are integers. Discard vertices and edges lying on no positive path.
+Each remaining weight is bounded by a path product, hence by the total
+mass. So is the sum of continuation weights from a vertex, by fixing
+a positive path to it. A partial block adds at most a factor $(2B)^n$.
+Thus $O(n)$ bits suffice. Since $|q|+e(q)\le2n$, multiplying charges
+by $4^n$ clears their denominators. The resulting integer
+$KD^n4^n\widetilde P(w)$ also has $O(n)$ bits.
 
-Thus $O(n)$ bits per weight suffice. For a queue of length at most $n$,
-$|q|+e(q)\le 2n$, so multiplying charges by $4^n$ clears their denominators.
-The final comparison uses the integer
-$KD^n4^n\widetilde P(w)$. Its bit length is also $O(n)$ since the table
-is fixed and we sum only polynomially many contributions.
-
-Testing at most five children per letter proves Theorem~\ref{thm:main}.
-The rule is independent of the requested length. The vertex bound alone
-allows degree $3000$, so the guarantee is primarily asymptotic.
-See \code{code/polynomial.py} for a reference implementation.
-
-We can also construct many distinct free words by index.
+All recurrences take polynomially many operations. Testing at most five
+children per letter proves Theorem~\ref{thm:main}. The bound for a single
+row already allows $O(n^{3000})$ vertices. See \code{code/polynomial.py}
+for an implementation.
 
 \begin{corollary}\label{cor:index}
-For each $n\ge 0$ one can encode the integers $0,\ldots,\lceil\lambda^n\rceil-1$
-as distinct free words of length $n$ and recover the index from a word in
-this family. Both algorithms are deterministic and run in polynomial time.
+For each $n\ge0$ we can encode $0,\ldots,\lceil\lambda^n\rceil-1$ as
+distinct free words of length $n$ and recover the index from each such
+word, all in deterministic polynomial time.
 \end{corollary}
 \begin{proof}
-At prefix $w$ with $k$ letters still to write, assign the integer capacity
+At prefix $w$ with $k$ letters left to write, assign capacity
 \[
-         L_k(w)=\left\lceil
-             \lambda^k\,\frac{\max\{\widetilde P(w),0\}}{V(\eps)}
-                         \right\rceil .
+ L_k(w)=\left\lceil\lambda^k\,
+              \frac{\max\{\widetilde P(w),0\}}{V(\eps)}\right\rceil .
 \]
-The root has capacity $\lceil\lambda^n\rceil$, and $L_0(w)\le 1$.
-By Lemma~\ref{lem:replacement}, $\sum_a L_k(wa)\ge L_{k+1}(w)$, since
-rounding the summands up gives at least the ceiling of their sum.
+The root has capacity $\lceil\lambda^n\rceil$ and $L_0(w)\le1$.
+By Lemma~\ref{lem:replacement}, $\sum_a L_k(wa)\ge L_{k+1}(w)$,
+since rounding up each summand gives at least the ceiling of their sum.
 
-Allocate consecutive intervals of indices to the children in alphabet
-order, using their capacities and stopping when the parent interval is
-exhausted. Follow the interval containing the given index. Each chosen
-prefix has positive score, so the output is free. Its final interval is
-a singleton. Following the letters of the output recovers this interval
-and hence the index. The capacities require only $O(n)$-bit arithmetic
-in addition to the score evaluations. Index zero gives exactly the
-infinite word's length-$n$ prefix.
+Give consecutive intervals of indices to the children in alphabet order,
+filling each to capacity until the parent's interval is exhausted.
+Follow the child containing the given index. Every chosen prefix has
+positive score, so the word is free. Its final interval is a singleton.
+Following the letters recovers this interval and hence the index.
+Computing capacities from scores needs only $O(n)$-bit arithmetic.
 \end{proof}
 
-At $n=12$, \code{code/indexed.py} maps index $1\,000\,000$ of $3\,833\,723$
-to $\mathtt{120412141310}$.
+Index zero takes the first positive child at every step, giving the prefix
+of the modified rule. At $n=12$ there are $3\,833\,723$ indices, and
+\code{code/indexed.py} maps $1\,000\,000$ to $\mathtt{120412141310}$.
+
+\paragraph{Use of AI.}
+At the author's direction, AI systems developed the proofs, wrote the
+code and Lean formalization, and drafted and revised the manuscript.
 
 \begin{thebibliography}{9}
 \small\setlength{\itemsep}{2pt}
