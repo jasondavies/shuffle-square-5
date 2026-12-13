@@ -68,13 +68,16 @@ make lean
 The main theorems are [`ShuffleSquare.count_lower_bound` and
 `ShuffleSquare.five_avoidable`](ShuffleSquare.lean). Their statements use
 [order-preserving interleavings and contiguous factors](ShuffleSquare/Words.lean).
-The latter theorem states existence. The proof gives a
-[rule for choosing the next letter](ShuffleSquare/Infinite.lean).
+A third theorem, `ShuffleSquare.primitive_avoidable`, proves that the letter
+at index $n$ of the constructed word is a primitive recursive function of $n$.
+The [rule for choosing the next letter](ShuffleSquare/Infinite.lean) needs
+no backtracking.
 
 | Part of the proof | Lean files |
 | --- | --- |
 | Capture any shuffle-square suffix by a queue return | [Words](ShuffleSquare/Words.lean) |
 | Positive scores, counting and infinite extension | [Potential](ShuffleSquare/Potential.lean), [Infinite](ShuffleSquare/Infinite.lean) |
+| Primitive recursiveness of the construction | [Computable](ShuffleSquare/Computable.lean) |
 | Descriptors for arbitrary queues and exact scale ratios | [View](ShuffleSquare/View.lean), [Scale](ShuffleSquare/Scale.lean) |
 | Transfer the integer tests to arbitrary queues | [Table](ShuffleSquare/Table.lean), [Soundness](ShuffleSquare/Soundness.lean) |
 | Check many inequalities at once and prove this sound | [Packed](ShuffleSquare/Packed/README.md) |

@@ -1,6 +1,6 @@
 module
 
-public import ShuffleSquare.Soundness
+public import ShuffleSquare.Computable
 public import ShuffleSquare.Certificate
 public import ShuffleSquare.Packed.Sound
 
@@ -24,5 +24,10 @@ theorem count_lower_bound (n : ℕ) : (707 / 200 : ℚ) ^ n ≤ (count n : ℚ) 
 theorem five_avoidable : ∃ f : ℕ → Fin 5, Avoids f := by
   obtain ⟨_, h⟩ := valid_table
   exact h.conclusion.2
+
+/-- The construction gives a primitive recursive infinite word. -/
+theorem primitive_avoidable : ∃ f : ℕ → Fin 5, Primrec f ∧ Avoids f := by
+  obtain ⟨_, h⟩ := valid_table
+  exact ⟨h.potential.stream, h.primitive, h.potential.avoids⟩
 
 end ShuffleSquare

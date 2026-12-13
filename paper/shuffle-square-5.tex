@@ -267,7 +267,11 @@ Taking the least letter of positive score gives the prefix
 \[
              \mathtt{010201030102012310340103010201030401031201210213}.
 \]
-The direct algorithm keeps all histories and has an exponential upper bound on space.
+In fact, the letter at index $n$ is a primitive recursive function of $n$.
+Each step starts one history and gives each old history at most two successors,
+so there are at most $2^n-1$ histories at length $n$. All charge denominators
+then divide $4^n$. Thus the rule uses only finite tables, integer arithmetic
+and bounded loops on lists of words.
 
 \paragraph{Reproduction and formal verification.}
 Run \code{python3 code/reproduce_five.py} in the companion repository.
@@ -281,7 +285,7 @@ numbers. We prove that the digit operations implement the queue transitions
 and that carries cannot invalidate the comparisons. The data reader supplies
 only numerals. Lean's kernel verifies every batch by reduction
 (\code{decide +kernel}). Run \code{make lean} to build the proof and
-list the axioms of both theorems.
+list the axiom dependencies.
 
 \begin{thebibliography}{9}
 \small\setlength{\itemsep}{2pt}
