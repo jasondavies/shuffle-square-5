@@ -120,7 +120,7 @@ theorem whole_transfer (w : Word) (j t : ℕ) (hj : j ≤ t)
 
 theorem integer_row (w : Word) (t : ℕ) (c : Phase) : Integral (D^t • row w t c) := by
   induction t using Nat.strong_induction_on generalizing c with
-  | h t ih =>
+  | ind t ih =>
     intro f hf
     have hs : Whole (fresh w t f) := by
       cases t with

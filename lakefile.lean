@@ -4,7 +4,7 @@ open Lake DSL System
 package shuffle_square where
   version := v!"0.1.0"
 
-require mathlib from git "https://github.com/leanprover-community/mathlib4.git" @ "v4.35.0"
+require mathlib from git "https://github.com/leanprover-community/mathlib4.git" @ "v4.37.0"
 
 -- The data reader builds literals at elaboration time.
 lean_lib ReadRows where

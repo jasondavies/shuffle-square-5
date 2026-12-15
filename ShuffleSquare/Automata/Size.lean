@@ -89,7 +89,7 @@ t-1 because none of these histories has wrapped around. -/
 theorem share_phases (d : Phase) (hc : t ≤ c.val+1) (hd : t ≤ d.val+1) :
     row w t c = row w t d := by
   induction t using Nat.strong_induction_on generalizing c d with
-  | h t ih =>
+  | ind t ih =>
     by_cases ht : t ≤ 1
     · rcases Nat.le_one_iff_eq_zero_or_eq_one.mp ht with rfl | rfl <;> simp
     have hc' : c ≠ 0 := by intro he; rw [he, Fin.val_zero] at hc; omega
@@ -105,7 +105,7 @@ theorem share_phases (d : Phase) (hc : t ≤ c.val+1) (hd : t ≤ d.val+1) :
 (n+1)^(2c+2) vertices. At most n edges occur along any path. -/
 theorem row_size (h : t ≤ n) : Fits n (base n ^ (c.val+1)) (row w t c) := by
   induction t using Nat.strong_induction_on generalizing c with
-  | h t ih =>
+  | ind t ih =>
     have hi := fits_incoming w c h
       (m := base n ^ ((turn.symm c).val+1)) (fun j hj => ih j hj _ (by omega))
     rw [row_eq, promote]

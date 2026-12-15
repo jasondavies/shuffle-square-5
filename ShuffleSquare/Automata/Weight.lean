@@ -90,7 +90,7 @@ private theorem dyadic_sum (n : ℕ) : (1 : ℚ) + ∑ j ∈ range n, (2 : ℚ)^
 theorem scaled_mass (w : Word) (t : ℕ) (c : Phase) :
     D^t * mass (row w t c) ≤ (4*B)^t := by
   induction t using Nat.strong_induction_on generalizing c with
-  | h t ih =>
+  | ind t ih =>
     have hf : mass (fresh w t) ≤ 1 := by
       cases t with
       | zero => exact zero_le_one
